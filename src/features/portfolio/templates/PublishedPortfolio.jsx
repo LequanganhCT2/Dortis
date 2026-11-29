@@ -16,6 +16,7 @@ import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
 import useStudioSession from './useStudioSession.js'
+import {preloadPortfolioImages} from '../v2/preloadPortfolioImages.js'
 import './template-admin.css'
 
 const BUCKET='dortis-artist-web-drafts'
@@ -74,6 +75,7 @@ export default function PublishedPortfolio(){
   const [urls,setUrls]=useState({})
   const [admin,setAdmin]=useState(null)
   const [loading,setLoading]=useState(true)
+  const [imageProgress,setImageProgress]=useState(null)
   const [error,setError]=useState('')
   const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width: 680px)').matches)
 
@@ -108,15 +110,23 @@ export default function PublishedPortfolio(){
     let active=true
     let requestSequence=0
     let lastRefresh=0
+    let busy=false
+    let loadedVersion=null
+    let signedAt=0
+    const controller=new AbortController()
     async function load(initial=false){
+      if(busy)return
+      busy=true
       const sequence=++requestSequence
-      if(initial){setLoading(true);setError('')}
+      if(initial){setLoading(true);setError('');setImageProgress(null)}
       try{
         if(!supabase)throw new Error('Chưa cấu hình Supabase.')
         const {data,error:readError}=await supabase.from('artist_portfolio_publications')
           .select('snapshot,image_paths,published_at').eq('instance_id',id).maybeSingle()
         if(readError)throw readError
         if(!data)throw new Error('Website chưa được xuất bản hoặc đã được gỡ.')
+        // Keep signed URLs stable on ordinary focus/visibility events, so the browser can reuse the warmed image cache.
+        if(!initial&&loadedVersion===data.published_at&&Date.now()-signedAt<45*60*1000)return
         let images={}
         const imagePaths=Array.isArray(data.image_paths)?data.image_paths:[]
         if(imagePaths.length){
@@ -126,12 +136,14 @@ export default function PublishedPortfolio(){
           images=Object.fromEntries((signed||[]).filter(image=>image.signedUrl)
             .map(image=>[image.path,image.signedUrl]))
         }
+        const result=await preloadPortfolioImages(Object.values(images),{signal:controller.signal,onProgress:initial?progress=>{if(active&&sequence===requestSequence)setImageProgress(progress)}:undefined})
         if(active&&sequence===requestSequence&&!studioSession.session.current&&!studioSession.busyRef.current){
+          loadedVersion=data.published_at;signedAt=Date.now()
           setPublication(data.snapshot)
           setPublishedAt(data.published_at||'')
           setUrls(images)
-          setError(Object.keys(images).length!==imagePaths.length?
-            'Một số ảnh chưa tải được. Hãy tải lại trang.':'')
+          setError(result.failed||Object.keys(images).length!==new Set(imagePaths).size?
+            'Một số ảnh chưa tải xong hoặc không khả dụng. Portfolio vẫn có thể xem; trình duyệt sẽ thử tải ảnh còn lại.':'')
         }
       }catch(e){
         if(active&&sequence===requestSequence){
@@ -139,7 +151,7 @@ export default function PublishedPortfolio(){
           setError(e.message)
         }
       }
-      finally{if(active&&sequence===requestSequence)setLoading(false)}
+      finally{busy=false;if(active&&sequence===requestSequence)setLoading(false)}
     }
     function refreshOnReturn(){
       if(document.visibilityState==='hidden'||studioSession.session.current||studioSession.busyRef.current)return
@@ -156,6 +168,7 @@ export default function PublishedPortfolio(){
     document.addEventListener('visibilitychange',refreshOnReturn)
     return ()=>{
       active=false
+      controller.abort()
       requestSequence++
       window.removeEventListener('focus',refreshOnReturn)
       window.removeEventListener('pageshow',refreshOnReturn)
@@ -404,7 +417,7 @@ export default function PublishedPortfolio(){
       {saveNotice}
     </div>}
     {error&&<p className="pt-alert" role="alert">{error}</p>}
-    {loading&&<p role="status">Đang tải portfolio…</p>}
+    {loading&&<div className="dv2-loading" role="status" aria-live="polite"><div className="dv2-loading__content"><span className="dv2-loading__brand">DORTIS</span><p>{imageProgress?.total?`Đang chuẩn bị hình ảnh · ${imageProgress.completed}/${imageProgress.total}`:"Đang chuẩn bị Portfolio…"}</p>{imageProgress?.total>0?<progress aria-label="Tiến độ tải ảnh" max={imageProgress.total} value={imageProgress.completed}/>:<progress aria-label="Đang tải Portfolio"/>}</div></div>}
     {!loading&&publication&&<div className={'pt-entrance-shell'+(waiting?' is-waiting':'')} inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
       key={id+':'+publishedAt}
       publishedView={view} template={publishedTemplate} publicPage
