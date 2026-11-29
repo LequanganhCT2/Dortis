@@ -89,7 +89,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     const ob=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)setActive(entry.target.id.slice(3))},{rootMargin:'-30% 0px -55% 0px'})
     nodes.forEach(n=>ob.observe(n));return()=>ob.disconnect()
   },[sectionKey])
-  return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
+  return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} motionPaused={motionPaused}/>
     <nav className="dv2-nav" aria-label="Các khu vực Portfolio">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={(active||sections[0]?.id)===s.id?'location':undefined} onClick={e=>{e.preventDefault();setActive(s.id);document.getElementById('pt-'+s.id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</nav>
     {sections.map((s,i)=>{
