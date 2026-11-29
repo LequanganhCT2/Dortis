@@ -138,7 +138,7 @@ export default function useStudioSession({supabase,id,admin,publication,publishe
       const publicUrls=await signed(publicPaths)
       if(!valid(s))return false
       const {data,error}=await supabase.rpc('publish_artist_portfolio',{p_instance_id:id,p_revision:s.revision,
-        p_content:withoutPending(content),p_snapshot:snapshot,p_image_paths:publicPaths}).single()
+        p_content:withoutPending(content),p_snapshot:snapshot,p_image_paths:snapshotImagePaths(snapshot)}).single()
       if(error)throw error
       if(!valid(s))return false
       // The RPC commits the draft and the public snapshot atomically under admin RLS.
