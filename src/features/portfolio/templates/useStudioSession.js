@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {snapshotImagePaths,withoutPending} from './studioModel.js'
+import {preparePortfolioImages} from '../v2/preparePortfolioImages.js'
 const BUCKET='dortis-artist-web-drafts'
 const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif'}
 
@@ -106,7 +107,6 @@ export default function useStudioSession({supabase,id,admin,publication,publishe
     return ok
   }
   async function optimizedSnapshot(s,records){
-    const {preparePortfolioImages}=await import('../v2/preparePortfolioImages.js')
     const renderedImages=await preparePortfolioImages({supabase,snapshot:s.working.snapshot,records,profileId:s.profileId,templateId:s.templateId,valid:()=>valid(s),onProgress:(done,total)=>notify('saving','Đang xuất ảnh WebP '+done+'/'+total+'…')})
     return {...s.working.snapshot,renderedImages}
   }
