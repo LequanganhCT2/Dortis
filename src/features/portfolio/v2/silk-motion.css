@@ -2,10 +2,10 @@
  * Horizontal drift is bounded by overscan, independent of document height. */
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{
  transform:translateX(-1.5%) scaleX(1.05);
- animation:dv2-silk-slow-drift 36s ease-in-out infinite alternate;
+ animation:dv2-silk-slow-drift 18s ease-in-out infinite alternate;
 }
 .dv2-silk-static[data-motion-device=mobile][data-bitmap=ready] .dv2-silk-bitmap{
- animation-duration:48s;
+ animation-duration:24s;
 }
 .dv2-silk-static[data-motion=paused] .dv2-silk-bitmap{
  animation-play-state:paused;
