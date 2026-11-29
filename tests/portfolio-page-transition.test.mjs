@@ -92,3 +92,13 @@ test('reversing to original page before the first movement cancels old destinati
  assert.deepEqual(h.events.filter(e=>e[0]==='scroll'),[['scroll',700,'smooth'],['scroll',0,'instant']])
  assert.equal(h.timers.size,0)
 })
+
+test('skipped intermediate pages never receive an exit or become visible',()=>{
+ const h=harness();h.t.activate(0);h.t.navigate(4,2800);h.t.activate(2)
+ h.t.navigate(5,3500)
+ assert.equal(h.pages[2].attrs.size,0)
+ assert.equal(h.pages[0].attrs.size,0)
+ assert.ok(!h.events.some(e=>e[0]==='reveal'&&e[1]===2))
+ h.setY(3500);h.t.activate(5)
+ assert.ok(h.pages.every(p=>p.attrs.size===0))
+})

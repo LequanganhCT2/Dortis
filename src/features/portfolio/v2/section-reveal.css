@@ -1,5 +1,11 @@
 /* Cinematic burst: animate only the current section's visual wrappers.
  * No changes to saved positions, image crop transforms, or background. */
+/* Hide from the initial render, not after scroll or an animation timer.
+ * Keep layout and native image loading intact. Studio is not gated. */
+.dv2[data-reveal-mode=active] > .dv2-page:not([data-reveal-active]) > :is(.dv2-layer,.dv2-links){
+ visibility:hidden;opacity:0;pointer-events:none;
+}
+
 @keyframes dv2-title-burst{
  0%{opacity:0;transform:translateY(44px) scale(.76)}
  62%{opacity:1;transform:translateY(-5px) scale(1.035)}

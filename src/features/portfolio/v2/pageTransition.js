@@ -1,12 +1,12 @@
 // Latest destination wins. CSS exit/entry never blocks navigation.
 export const EXIT_MS=260
 export const HEADER_TIMEOUT_MS=1800
-export function createPageTransition({pages,scroll,position,delay,clearDelay,reducedMotion,onActive,onReveal}){
- let active=-1,exiting=null,exitTimer=null,target=null,targetTimer=null
+export function createPageTransition({pages,scroll,position,delay,clearDelay,reducedMotion,onActive,onReveal,onExitEnd}){
+ let active=-1,revealed=-1,exiting=null,exitTimer=null,target=null,targetTimer=null
  function clearExit(){
   if(exitTimer!=null)clearDelay(exitTimer)
   exitTimer=null
-  exiting?.removeAttribute('data-page-exit')
+  if(exiting){onExitEnd?.(exiting);exiting.removeAttribute('data-page-exit')}
   exiting=null
  }
  function exit(index,direction){
@@ -16,6 +16,10 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   if(!exiting)return
   exiting.setAttribute('data-page-exit',direction<0?'up':'down')
   exitTimer=delay(clearExit,EXIT_MS)
+ }
+ function publish(index){
+  revealed=index
+  onReveal(index,exiting)
  }
  function clearTarget(){
   if(targetTimer!=null)clearDelay(targetTimer)
@@ -30,15 +34,15 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
    // Reveal only after the latest requested position is reached.
    if(Math.abs(position()-target.top)<=3){
     const arrived=target.index
-    clearTarget();clearExit();onReveal(arrived)
+    clearTarget();clearExit();publish(arrived)
     if(arrived!==previous)onActive(arrived)
     active=arrived
    }else if(index!==previous)onActive(index)
    return
   }
   if(index===previous)return
-  exit(previous,index-previous)
-  onReveal(index);onActive(index)
+  exit(revealed,index-previous)
+  publish(index);onActive(index)
  }
  function navigate(index,top){
   if(index<0||!Number.isFinite(top))return false
@@ -47,16 +51,16 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   clearTarget();clearExit()
   if(index===active&&Math.abs(position()-top)<=2){
    if(previousTarget!=null)scroll(top,'instant')
-   onReveal(index);return previousTarget!=null
+   publish(index);return previousTarget!=null
   }
   const motionReduced=reducedMotion()
   target={index,top}
   if(index!==active){
-   exit(active,index-active)
-   onReveal(-1)
+   exit(revealed,index-active)
+   publish(-1)
   }
   // Latest request replaces the timer and smooth scroll immediately.
-  targetTimer=delay(()=>{clearTarget();clearExit();if(active>=0)onReveal(active)},HEADER_TIMEOUT_MS)
+  targetTimer=delay(()=>{clearTarget();clearExit();if(active>=0)publish(active)},HEADER_TIMEOUT_MS)
   scroll(top,motionReduced?'instant':'smooth')
   return true
  }
@@ -64,10 +68,10 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   if(target===null)return
   clearTarget();clearExit()
   scroll(position(),'instant')
-  if(active>=0)onReveal(active)
+  if(active>=0)publish(active)
  }
  function clear(){
-  clearTarget();clearExit();active=-1
+  clearTarget();clearExit();active=-1;revealed=-1
  }
  return {activate,navigate,interrupt,clear,get destination(){return target?.index??null},get active(){return active}}
 }

@@ -46,12 +46,12 @@ export function wheelDestination(current,target,steps,count){
  const base=target??Math.max(0,current)
  return Math.max(0,Math.min(count-1,base+steps))
 }
-export function attachFreeNavigation(root,{onActive,onReveal,enabled=true,pageWheel=false}){
+export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=true,pageWheel=false}){
  const transition=createPageTransition({
   pages:()=>pages(root),scroll:(top,behavior)=>window.scrollTo({top,behavior}),
   position:()=>window.scrollY,delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
   reducedMotion:()=>!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
-  onActive,onReveal
+  onActive,onReveal,onExitEnd
  })
  const detach=attachActivePage(root,index=>transition.activate(index),{everyScroll:true,strict:pageWheel})
  const interrupt=()=>transition.interrupt()

@@ -124,7 +124,8 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
   const root=useRef(null),header=useRef(null),navigation=useRef(null)
   const sectionKey=sections.map(s=>s.id).join('|')
   const linkedIndex=sections.findIndex(s=>window.location.hash==='#pt-'+s.id)
-  const revealEnabled=Boolean(editor.publicPage&&!motionPaused&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
+  const revealScope=Boolean(editor.publicPage&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
+  const revealEnabled=revealScope&&!motionPaused
   useLayoutEffect(()=>{
     if(!root.current)return
     const reveal=createSectionReveal(root.current)
@@ -132,12 +133,13 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       enabled:revealEnabled,
       pageWheel:revealEnabled&&device==='desktop',
       onActive:index=>header.current?.setActiveIndex(index),
-      onReveal:index=>reveal.activate(index,revealEnabled)
+      onReveal:(index,outgoing)=>reveal.activate(index,revealEnabled,outgoing),
+      onExitEnd:page=>reveal.finishExit(page)
     })
     navigation.current=controller
     return()=>{navigation.current=null;controller.dispose();reveal.clear()}
   },[sectionKey,device,revealEnabled])
-  return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
+  return <main ref={root} className="dv2" data-reveal-mode={revealScope?'active':undefined} data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device}/>
     <SectionHeader ref={header} palette={palette.id} compact={device==='mobile'} initialIndex={Math.max(0,linkedIndex)}
       ariaLabel="Các khu vực Portfolio" items={sections.map(s=>({id:s.id,href:'#pt-'+s.id,label:s.label||s.title||s.id}))}

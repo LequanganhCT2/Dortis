@@ -1,12 +1,12 @@
 /* Non-blocking transition on the outgoing section only. Native scrolling
- * continues immediately. No pending/hidden destination or global lock. */
+ * continues immediately. Inactive pages are hidden by section-reveal.css. */
 @keyframes dv2-page-exit-down{
  from{opacity:1;transform:scale(1)}
- to{opacity:.38;transform:translateY(-24px) scale(.86)}
+ to{opacity:0;transform:translateY(-24px) scale(.86)}
 }
 @keyframes dv2-page-exit-up{
  from{opacity:1;transform:scale(1)}
- to{opacity:.38;transform:translateY(24px) scale(.86)}
+ to{opacity:0;transform:translateY(24px) scale(.86)}
 }
 .dv2-page[data-page-exit] > :is(.dv2-layer,.dv2-links){
  animation:dv2-page-exit-down 260ms cubic-bezier(.4,0,.7,1) both;
@@ -19,4 +19,10 @@
 }
 @media(prefers-reduced-motion:reduce){
  .dv2-page[data-page-exit] > :is(.dv2-layer,.dv2-links){animation:none}
+}
+
+/* Preserve the visual state reached before departure, including layers
+ * whose stagger delay has not elapsed. Never restart the entrance on exit. */
+.dv2-page[data-page-exit][data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
+ animation-play-state:paused;
 }
