@@ -1,3 +1,4 @@
+import {normalizeTextDesign,textDesignRule,parseTextDesignRule} from './textDesign.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
 import {getScene} from '../templates/sectionDesign.js'
 import {resolveStudioLayout,studioElements} from '../templates/studioModel.js'
@@ -34,17 +35,23 @@ export function panFrame(frame,dx,dy,box,image,device){
  const ox=image.width*scale-box.width,oy=image.height*scale-box.height
  return normalizeFrame({...frame,cropX:ox>1?frame.cropX-dx*100/ox:frame.cropX,cropY:oy>1?frame.cropY-dy*100/oy:frame.cropY},device)
 }
+export function geometryForItem(content,section,item,device){
+ const scene=getScene(content,section,device),custom=Boolean(item.kind)
+ const raw=custom?item[device]||{}:scene?.layers?.[item.id]||content.positions?.[section.id]?.[device]?.[item.id]||{}
+ const base=defaultFrame(item.id,section,device,(section.images||[]).filter(a=>a?.path).length+studioElements(content,section.id).filter(a=>a.kind==='image'&&a.path&&!a[device]?.hidden).length)
+ let g=custom?{...base,...resolveStudioLayout(raw,item.kind,device)}:scene?{...base,...raw}:{...base,x:base.x+base.w*(raw.x||0)/100,y:base.y+base.h*(raw.y||0)/100,w:raw.widthPct??base.w*(raw.scaleX||1),h:base.h*(raw.scaleY||1)}
+ if(!custom&&!scene)g=visibleFrame(g,base)
+ const auto=item.kind==='image'?galleryOverrides(studioElements(content,section.id),device,section.layout==='mosaic'&&!section.body):{}
+ if(auto[item.id])g={...g,...auto[item.id]}
+ return g
+}
 export function frameForItem(content,section,item,device,records={}){
  const key=frameKey(section.id,item.id,device)
- if(key&&records[key])return records[key]
- const scene=getScene(content,section,device),custom=item.kind==='image'
- const raw=custom?item[device]||{}:scene?.layers?.[item.id]||content.positions?.[section.id]?.[device]?.[item.id]||{}
- const base=defaultFrame(item.id,section,device,0)
- let g=custom?{...base,...resolveStudioLayout(raw,'image',device)}:scene?{...base,...raw}:{...base,x:base.x+base.w*(raw.x||0)/100,y:base.y+base.h*(raw.y||0)/100,w:raw.widthPct??base.w*(raw.scaleX||1),h:base.h*(raw.scaleY||1)}
- if(!custom&&!scene)g=visibleFrame(g,base)
- const auto=galleryOverrides(studioElements(content,section.id),device,section.layout==='mosaic'&&!section.body)
- if(auto[item.id])g={...g,...auto[item.id]}
- return defaultImageFrame(g,device)
+ return records[key]?.kind!=='text'&&records[key]?records[key]:defaultImageFrame(geometryForItem(content,section,item,device),device)
+}
+export function textDesignForItem(content,section,item,device,records={}){
+ const record=records[frameKey(section.id,item.id,device)]
+ return record?.kind==='text'?record:normalizeTextDesign(geometryForItem(content,section,item,device))
 }
 const properties=['x','y','w','h','ratio','locked','cropX','cropY','zoom']
 export function frameStylesheet(records){
@@ -52,6 +59,7 @@ export function frameStylesheet(records){
  for(const key of Object.keys(records).sort()){
   const [device,section,id]=key.split('/')
   if(frameKey(section,id,device)!==key)continue
+  if(records[key]?.kind==='text'){lines.push(textDesignRule(device,section,id,records[key]));continue}
   const f=normalizeFrame(records[key],device)
   const vals=[f.x+'%',f.y+'%',f.w+'%',f.h+'%',f.ratio,f.locked?1:0,f.cropX+'%',f.cropY+'%',f.zoom]
   lines.push('.dv2[data-device="'+device+'"] [data-frame-section="'+section+'"][data-frame-id="'+id+'"]{'+properties.map((p,i)=>'--df-'+p+':'+vals[i]+';').join('')+'}')
@@ -65,6 +73,7 @@ export function parseFrameStylesheet(css){
  if(lines.shift()!=='/* DORTIS IMAGE FRAMES v1 */')throw Error('Sai định dạng CSS')
  const out={}
  for(const line of lines){
+  const text=parseTextDesignRule(line);if(text){out[text.key]=text.value;continue}
   const m=line.match(/^\.dv2\[data-device="(desktop|mobile)"\] \[data-frame-section="([a-zA-Z0-9:_-]{1,128})"\]\[data-frame-id="([a-zA-Z0-9:_-]{1,128})"\]\{(.*)\}$/)
   if(!m)throw Error('Quy tắc CSS không hợp lệ')
   const declarations=m[4].split(';').filter(Boolean)

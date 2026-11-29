@@ -1,13 +1,14 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {normalizeTextDesign} from './textDesign.js'
 import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from './imageFrameModel.js'
 const BUCKET='dortis-portfolio-styles'
 const validId=id=>/^[a-f0-9-]{36}$/i.test(id||'')
 export default function useImageFrameStyles(supabase,id){
  const [records,setRecords]=useState({}),[ready,setReady]=useState(false),[writable,setWritable]=useState(false),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState('')
- const latest=useRef({}),saved=useRef({}),busy=useRef(false)
+ const latest=useRef({}),saved=useRef({}),busy=useRef(false),history=useRef({past:[],future:[]})
  useEffect(()=>{
   let active=true;const controller=new AbortController()
-  setReady(false);setWritable(false);setDirty(false);setNotice('');latest.current={};saved.current={};setRecords({})
+  setReady(false);setWritable(false);setDirty(false);setNotice('');latest.current={};saved.current={};history.current={past:[],future:[]};setRecords({})
   if(!supabase||!validId(id)){setReady(true);return}
   const url=supabase.storage.from(BUCKET).getPublicUrl(id+'.css').data.publicUrl
   const timer=setTimeout(()=>controller.abort(),5000)
@@ -36,10 +37,13 @@ export default function useImageFrameStyles(supabase,id){
  function patch(section,layer,device,value){
   const key=frameKey(section,layer,device)
   if(!writable||busy.current||!key)return
-  const next={...latest.current,[key]:normalizeFrame(value,device)}
+  const next={...latest.current,[key]:value?.kind==='text'?normalizeTextDesign(value):normalizeFrame(value,device)}
+  history.current={past:[...history.current.past.slice(-39),latest.current],future:[]}
   latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu')
  }
- function reset(){if(busy.current)return;latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
+ function undo(){if(busy.current||!history.current.past.length)return;const value=history.current.past.pop();history.current.future.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã hoàn tác CSS')}
+ function redo(){if(busy.current||!history.current.future.length)return;const value=history.current.future.pop();history.current.past.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã làm lại CSS')}
+ function reset(){if(busy.current)return;history.current={past:[],future:[]};latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
  async function save(){
   if(!dirty||!writable||busy.current)return false
   busy.current=true;setSaving(true);setNotice('Đang lưu CSS…')
@@ -55,5 +59,5 @@ export default function useImageFrameStyles(supabase,id){
   finally{busy.current=false;setSaving(false)}
  }
  const css=useMemo(()=>frameStylesheet(records),[records])
- return {records,ready,writable,dirty,saving,notice,patch,reset,save,css}
+ return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
 }

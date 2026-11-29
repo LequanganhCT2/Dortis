@@ -1,0 +1,9 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {resolveStudioSelection,sectionLabel} from '../src/features/portfolio/v2/studioSelection.js'
+import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from '../src/features/portfolio/v2/imageFrameModel.js'
+import {normalizeTextDesign,textDesignStyle} from '../src/features/portfolio/v2/textDesign.js'
+const publication={view:{sections:[{id:'gala',label:'Gala Dinner',images:[{alt:'Ảnh gốc'}]}]},studioElements:{gala:[{id:'photo',kind:'image',alt:'Studio photo'},{id:'caption',kind:'text',text:'Gala'}]}}
+test('context detects base and Studio images and text without guessing from label',()=>{for(const [custom,base,kind] of [[{sectionId:'gala',id:'photo'},null,'image'],[{sectionId:'gala',id:'caption'},null,'text'],[null,{sectionId:'gala',layerId:'image:0'},'image'],[null,{sectionId:'gala',layerId:'title'},'text']])assert.equal(resolveStudioSelection(publication,custom,base).kind,kind);assert.equal(sectionLabel(publication.view.sections[0]),'Gala Dinner')})
+test('text and image static CSS roundtrip independently',()=>{const records={[frameKey('gala','photo','desktop')]:normalizeFrame({x:10,w:20}),[frameKey('gala','caption','mobile')]:normalizeTextDesign({x:-2,w:45,size:24,font:'serif',color:'#aabbcc',spacing:-1})};assert.deepEqual(parseFrameStylesheet(frameStylesheet(records)),records);assert.equal(textDesignStyle(records['mobile/gala/caption']).fontSize,'24px')})
+test('unsafe font and color values cannot enter saved stylesheet',()=>{const x=normalizeTextDesign({font:'url(https://evil.test)',color:'red;display:none'});assert.equal(x.font,'default');assert.equal(x.color,'default');assert.throws(()=>parseFrameStylesheet(frameStylesheet({'desktop/gala/caption':x}).replace('--dt-font:default','--dt-font:url(evil)')))})

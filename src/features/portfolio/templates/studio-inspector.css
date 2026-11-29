@@ -1,0 +1,29 @@
+/* Contextual Studio UI, isolated from the portfolio artboard. */
+.pt-studio-panel.ds-panel{--ds-surface:#181e28;--ds-line:#364352;--ds-muted:#a6b5c6;--ds-accent:#447fdf;left:var(--studio-panel-x,auto);right:12px;top:var(--studio-panel-y,76px);width:min(344px,calc(100vw - 20px));max-height:calc(100dvh - var(--studio-panel-y,76px) - 10px);border-color:var(--ds-line);background:var(--ds-surface);font:13px/1.45 system-ui,sans-serif;box-shadow:0 12px 32px #0005}
+.ds-panel[style]{right:auto}
+.ds-panel button,.ds-panel select,.ds-panel input:not([type=range]):not([type=checkbox]),.ds-panel textarea{background:#232e3c;border:1px solid var(--ds-line);border-radius:7px;padding:7px 9px;min-height:34px;color:#edf3fa}
+.ds-panel button{cursor:pointer;font-weight:550}
+.ds-panel button[aria-pressed=true]{background:#284b79;border-color:#568de2;color:white}
+.ds-panel button:disabled,.ds-panel fieldset:disabled{opacity:.55;cursor:default}
+.ds-panel label{display:grid;gap:5px;font-size:12px;color:#c5d0df;min-width:0}
+.ds-panel input:not([type=checkbox]),.ds-panel select,.ds-panel textarea{width:100%;min-width:0;box-sizing:border-box}
+.ds-panel small{font-size:11px;color:var(--ds-muted);line-height:1.5}
+.ds-header{background:#202a38;padding:12px 14px;border-bottom:1px solid var(--ds-line)}
+.ds-header>div{display:grid;gap:2px}.ds-header strong{letter-spacing:.07em}.ds-header strong span{font-weight:400;color:var(--ds-muted)}
+.ds-header>span{display:flex;gap:5px}.ds-header button{min-width:30px}
+.ds-toolbar{display:flex;gap:6px;padding:10px 12px 6px}.ds-toolbar .ds-segment{flex:1}.ds-toolbar>button{width:34px}
+.ds-section{padding:3px 12px 9px}.ds-navigation{padding:0 12px 10px;border-bottom:1px solid var(--ds-line)}
+.ds-segment{display:flex;gap:4px}.ds-segment button{flex:1;min-width:0}
+.ds-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.ds-selection{display:flex;gap:10px;align-items:center;padding:10px;background:#222d3a;border:1px solid var(--ds-line);border-radius:8px}
+.ds-selection>span{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;background:#354c6a;color:#d4e5ff;font-size:19px}.ds-selection>div{flex:1;min-width:0;display:grid}.ds-selection small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-selection>button{min-height:28px}
+.ds-inspector,.ds-fields{display:grid;gap:10px;min-width:0}.ds-fields{border:0;margin:0;padding:0}.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ds-label,.ds-range-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c5d0df}.ds-label strong,.ds-range-label strong{font-weight:500;color:var(--ds-muted)}
+.ds-ratios{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.ds-ratios button{display:grid;justify-items:center;gap:5px;font-size:11px}.ds-ratios i{height:19px;max-width:36px;border:1px solid currentColor;border-radius:2px}
+.ds-panel .ds-check{display:flex;align-items:center;gap:8px}.ds-panel input[type=checkbox],.ds-panel input[type=range]{accent-color:#6da4ff}
+.ds-panel details{border:1px solid var(--ds-line);border-radius:7px;padding:7px;display:block}.ds-panel summary{cursor:pointer;color:var(--ds-muted);font-size:12px}.ds-panel details[open]>:not(summary){margin-top:8px}
+.ds-layers,.ds-page-row,.ds-empty{display:grid;gap:5px}.ds-layers button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:5px;text-align:left;align-items:center}.ds-layers button span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-page-row{border-bottom:1px solid var(--ds-line);padding-bottom:8px}.ds-empty{padding:12px 4px;gap:12px}
+.ds-footer{flex:none;display:grid;gap:7px;padding:10px 12px;border-top:1px solid var(--ds-line);background:#202a38}.ds-status{font-size:11px;color:#b8c6d8;overflow-wrap:anywhere}
+.ds-panel button.ds-primary{background:#3876d4;border-color:#568de2;color:white;font-weight:650}
+@media(max-width:520px){.pt-studio-panel.ds-panel{right:6px;top:var(--studio-panel-y,64px);max-height:calc(100dvh - var(--studio-panel-y,64px) - 8px);width:min(322px,calc(100vw - 12px))}.ds-panel[style]{right:auto}}

@@ -20,7 +20,9 @@ import PortfolioLoading from '../../../app/PortfolioLoading.jsx'
 import {readPublicMediaCache,writePublicMediaCache,clearPublicMediaCache} from '../v2/publicMediaCache.js'
 import useImageFrameStyles from '../v2/useImageFrameStyles.js'
 import ImageFrameInspector from '../v2/ImageFrameInspector.jsx'
-import {frameForItem} from '../v2/imageFrameModel.js'
+import TextDesignInspector from '../v2/TextDesignInspector.jsx'
+import {resolveStudioSelection} from '../v2/studioSelection.js'
+import {frameForItem,textDesignForItem} from '../v2/imageFrameModel.js'
 import './template-admin.css'
 
 const BUCKET='dortis-artist-web-drafts'
@@ -364,11 +366,11 @@ export default function PublishedPortfolio(){
     if(!studioSession.active||!editMode)return
     const key=e=>{
       if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();clearSelection();studioSession.history(e.shiftKey?'redo':'undo')}
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey?frames.canRedo:frames.canUndo){e.shiftKey?frames.redo():frames.undo()}else{clearSelection();studioSession.history(e.shiftKey?'redo':'undo')}}
       else if(e.key==='Escape')clearSelection()
     }
     window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
-  },[studioSession.active,editMode])
+  },[studioSession.active,editMode,frames.canUndo,frames.canRedo,frames.records])
  
   // The published snapshot is authoritative: preserve its theme, speed,
   // positions and photo paths without needing private draft access.
@@ -404,9 +406,11 @@ export default function PublishedPortfolio(){
     patchItem(sectionId,id,{...rest,...(borderWidth!=null?{border:borderWidth}:{})})
   }
   const editorActive=Boolean(admin&&editMode&&studioSession.active)
-  const frameSection=customItem?.kind==='image'?customSection:view?.sections?.find(s=>s.id===selection?.sectionId)
-  const frameItem=customItem?.kind==='image'?customItem:selection?.layerId?.startsWith('image:')?{id:selection.layerId}:null
-  const selectedFrame=frameSection&&frameItem?frameForItem(content,frameSection,frameItem,device,frames.records):null
+  const selected=resolveStudioSelection(publication,customSelection,selection)
+  const selectedFrame=selected?.kind==='image'?frameForItem(content,selected.section,selected.item,device,frames.records):null
+  const selectedText=selected?.kind==='text'?textDesignForItem(content,selected.section,selected.item,device,frames.records):null
+  const designChange=value=>{if(selected)frames.patch(selected.section.id,selected.id,device,value)}
+  const textContent=selected?.kind==='text'?(selected.custom?selected.item.text:getPublishedText(publication,selected.section.id,device,selected.id)):''
   const backdropKey=id+':'+publishedAt
   const waiting=Boolean(publication&&!loading&&readyBackdrop!==backdropKey)
   const onBackdropReady=useCallback(()=>setReadyBackdrop(backdropKey),[backdropKey])
@@ -462,26 +466,6 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} inspector={selectedFrame?<ImageFrameInspector frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={value=>frames.patch(frameSection.id,frameItem.id,device,value)}/>:customText?(<InlinePortfolioInspector embedded
-      selection={{sectionId:customSection.id,layerId:customItem.id,...(customMetrics.id===customItem.id?customMetrics:{})}}
-      layer={{section:customSection,scene:true,custom:true,kind:customItem.kind,values:{...customValues,borderWidth:customValues.border,motion:studioTextMotion(customValues)}}}
-      device={device} onApply={applyCustomText} textValue={customItem.text||''}
-      onDelete={()=>removeItem(customSection.id,customItem.id)}
-      onToggleHidden={()=>patchItem(customSection.id,customItem.id,{hidden:!customValues.hidden})}
-      onResetTypography={()=>patchItem(customSection.id,customItem.id,{inheritTypography:true})}
-      onCustomPatch={patch=>patchItem(customSection.id,customItem.id,patch)}
-      onReplayMotion={()=>setReplayKey(v=>v+1)} onClose={()=>{clearSelection();finishPendingPublicEdits()}}/>):selection&&publication?(<InlinePortfolioInspector embedded
-      selection={selection}
-      layer={lookupPublishedLayer(publication,selection.sectionId,
-        device,selection.layerId)}
-      device={device}
-      onApply={applyPublicEdit}
-      onDelete={isEditablePortfolioText(selection.layerId)?()=>deletePublicText(selection.sectionId,selection.layerId):undefined}
-      textValue={getPublishedText(publication,selection.sectionId,
-        device,selection.layerId)}
-      onStartInlineEdit={()=>beginInlineTextEdit(selection.sectionId,
-        selection.layerId)}
-      onReplayMotion={()=>setReplayKey(v=>v+1)}
-      onClose={()=>{setEditingText(null);setSelection(null);finishPendingPublicEdits()}}/>):null}/>}
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
   </div>
 }
