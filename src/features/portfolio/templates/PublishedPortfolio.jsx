@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useCallback,useEffect,useRef,useState} from 'react'
 import {supabase} from '../../../infrastructure/supabase/client'
 import {newStyledImage} from './newImageAppearance.js'
 import {canManageContent} from '../../../core/auth/roles'
@@ -16,6 +16,7 @@ import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
 import useStudioSession from './useStudioSession.js'
+import PortfolioLoading from '../../../app/PortfolioLoading.jsx'
 import {preloadPortfolioImages} from '../v2/preloadPortfolioImages.js'
 import './template-admin.css'
 
@@ -76,6 +77,7 @@ export default function PublishedPortfolio(){
   const [admin,setAdmin]=useState(null)
   const [loading,setLoading]=useState(true)
   const [imageProgress,setImageProgress]=useState(null)
+  const [readyBackdrop,setReadyBackdrop]=useState('')
   const [error,setError]=useState('')
   const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width: 680px)').matches)
 
@@ -391,7 +393,14 @@ export default function PublishedPortfolio(){
     patchItem(sectionId,id,{...rest,...(borderWidth!=null?{border:borderWidth}:{})})
   }
   const editorActive=Boolean(admin&&editMode&&studioSession.active)
-  const waiting=false
+  const backdropKey=id+':'+publishedAt
+  const waiting=Boolean(publication&&!loading&&readyBackdrop!==backdropKey)
+  const onBackdropReady=useCallback(()=>setReadyBackdrop(backdropKey),[backdropKey])
+  useEffect(()=>{
+    if(loading||waiting||!publication)return
+    const fragment=window.location.hash.slice(1)
+    if(fragment){try{document.getElementById(decodeURIComponent(fragment))?.scrollIntoView({behavior:'instant',block:'start'})}catch{}}
+  },[loading,waiting,publishedAt])
   return <div className={'pt-published'+(editorActive?' pt-published--admin-edit':'')+(studioSession.active&&deviceOverride==='mobile'?' pt-studio-mobile-preview':'')}>
     {admin&&publication&&<div className="pt-published__toolbar"
       role="group" aria-label="Chọn chế độ xem hoặc chỉnh sửa portfolio">
@@ -403,10 +412,6 @@ export default function PublishedPortfolio(){
           className={editMode?'is-active':''}
           disabled={studioSession.busy} onClick={enterStudio}><span aria-hidden="true">✎</span> Sửa</button>
       </div>
-      <button type="button" className="pt-published__replay"
-        onClick={()=>setReplayKey(value=>value+1)}
-        title={reducedMotion?'Phát hiệu ứng, bỏ qua cài đặt giảm chuyển động':
-          'Phát lại hiệu ứng chữ và ảnh'} aria-label="Phát lại hiệu ứng">↻</button>
       {studioSession.active&&!editorActive&&<button type="button" className="pt-studio-publish" disabled={studioSession.busy} onClick={publishStudio}>Xuất bản</button>}
       <button type="button" className="pt-published__open-editor"
         onClick={editWebsite} disabled={studioSession.active} title="Mở trình biên tập nội dung portfolio"
@@ -417,10 +422,10 @@ export default function PublishedPortfolio(){
       {saveNotice}
     </div>}
     {error&&<p className="pt-alert" role="alert">{error}</p>}
-    {loading&&<div className="dv2-loading" role="status" aria-live="polite"><div className="dv2-loading__content"><span className="dv2-loading__brand">DORTIS</span><p>{imageProgress?.total?`Đang chuẩn bị hình ảnh · ${imageProgress.completed}/${imageProgress.total}`:"Đang chuẩn bị Portfolio…"}</p>{imageProgress?.total>0?<progress aria-label="Tiến độ tải ảnh" max={imageProgress.total} value={imageProgress.completed}/>:<progress aria-label="Đang tải Portfolio"/>}</div></div>}
-    {!loading&&publication&&<div className={'pt-entrance-shell'+(waiting?' is-waiting':'')} inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
+    {(loading||waiting)&&<PortfolioLoading progress={imageProgress} stage={waiting?'background':'images'}/>}
+    {!loading&&publication&&<div className="pt-entrance-shell" inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
       key={id+':'+publishedAt}
-      publishedView={view} template={publishedTemplate} publicPage
+      publishedView={view} template={publishedTemplate} publicPage onBackdropReady={onBackdropReady}
       motionPaused={waiting||editorActive||Boolean(editingText)} studio={editorActive?studio:undefined}
       revealReplayKey={replayKey} forceMotion={replayKey>0}
       instance={{content}} urls={urls}

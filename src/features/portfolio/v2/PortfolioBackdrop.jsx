@@ -1,9 +1,44 @@
-import React from 'react'
+import React,{memo,useLayoutEffect,useRef,useState} from 'react'
 import SilkFlowBackdrop from '../templates/SilkFlowBackdrop.jsx'
 import SilkStageBackdrop from '../templates/SilkStageBackdrop.jsx'
-
+import {rasterizeSilk} from './silkBitmap.js'
 const FLOW=new Set(['ice-blue','seafoam-white','silver-white','navy-white'])
-export default function PortfolioBackdrop({palette,layout,direction,motionPaused}){
- const Backdrop=FLOW.has(palette)?SilkFlowBackdrop:SilkStageBackdrop
- return <Backdrop palette={palette} layout={layout||'diagonal'} direction={direction||'down-right'} motionPaused={motionPaused}/>
+function PortfolioBackdrop({palette,layout,direction,onReady}){
+ const root=useRef(null),canvas=useRef(null),ready=useRef(onReady)
+ ready.current=onReady
+ const [size,setSize]=useState(null),[bitmap,setBitmap]=useState(false)
+ const isFlow=FLOW.has(palette),Backdrop=isFlow?SilkFlowBackdrop:SilkStageBackdrop
+ useLayoutEffect(()=>{
+  const parent=root.current?.parentElement
+  if(!parent){ready.current?.();return}
+  let timer
+  function measure(){
+   const width=parent.clientWidth,height=parent.offsetHeight
+   if(width<=0||height<=0)return
+   setSize(old=>old?.width===width&&old?.height===height?old:{width,height})
+  }
+  measure()
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
+   clearTimeout(timer);timer=setTimeout(measure,150)
+  })
+  observer?.observe(parent)
+  return()=>{clearTimeout(timer);observer?.disconnect()}
+ },[])
+ useLayoutEffect(()=>{
+  if(!size)return
+  let active=true
+  const controller=new AbortController()
+  setBitmap(false)
+  const svg=root.current?.querySelector('svg')
+  rasterizeSilk(svg,canvas.current,size.width,size.height,{signal:controller.signal}).then(ok=>{
+   if(active){setBitmap(ok);ready.current?.()}
+  })
+  return()=>{active=false;controller.abort()}
+ },[size,palette,layout,direction])
+ const sceneHeight=size?Math.min(isFlow?28000:26000,Math.max(900,Math.round(size.height/Math.max(320,size.width)*1000))):6400
+ return <div ref={root} className="dv2-silk-static" data-bitmap={bitmap?'ready':'fallback'} aria-hidden="true">
+   <Backdrop palette={palette} layout={layout||'diagonal'} direction={direction||'down-right'} motionPaused sceneHeight={sceneHeight}/>
+   <canvas ref={canvas} className="dv2-silk-bitmap"/>
+ </div>
 }
+export default memo(PortfolioBackdrop)

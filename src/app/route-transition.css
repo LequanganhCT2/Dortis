@@ -20,3 +20,12 @@
   padding:13px 16px;cursor:pointer
 }
 @media(prefers-reduced-motion:reduce){.dortis-route-stage{animation:none}}
+
+/* Public portfolios have one loading screen and no route-entry fade. */
+.dortis-route-stage--portfolio{animation:none}
+.dv2-loading{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:#180e12;color:#fff5e8;font-family:'Be Vietnam Pro',Arial,sans-serif;box-sizing:border-box}
+.dv2-loading__content{width:min(100%,300px);text-align:center}
+.dv2-loading__brand{font:600 36px 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em}
+.dv2-loading p{font-size:13px;line-height:1.6;opacity:.85}
+.dv2-loading progress{width:100%;height:4px;accent-color:#dcb77c}
+body:has(.dv2-loading){overflow:hidden}

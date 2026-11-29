@@ -2,6 +2,7 @@ import React,{lazy,Suspense,useEffect,useRef,useState,useTransition} from 'react
 import DortisHome from '../pages/DortisHome'
 import {resolveRoute} from './routes'
 import {clientNavigate,internalUrl,isPlainInternalLink,NAVIGATION_EVENT,navigationPath} from './navigation'
+import PortfolioLoading from './PortfolioLoading.jsx'
 import './route-transition.css'
 
 // Home is bundled synchronously so a first visit never waits on a route chunk.
@@ -114,8 +115,8 @@ export default function AppRouter(){
   else if(route==='portfolio-unpublished')Screen=PortfolioUnpublished
 
   return <RouteErrorBoundary routeKey={routeKey}>
-    <Suspense fallback={<RouteFallback/>}>
-      <div className="dortis-route-stage" key={routeKey}>
+    <Suspense fallback={route==='portfolio-public'?<PortfolioLoading/>:<RouteFallback/>}>
+      <div className={route==='portfolio-public'?'dortis-route-stage dortis-route-stage--portfolio':'dortis-route-stage'} key={routeKey}>
         {route==='admin'||route==='login'
           ?<Screen mode={route}/>
           :<Screen/>}

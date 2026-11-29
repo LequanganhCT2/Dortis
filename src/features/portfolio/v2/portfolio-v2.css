@@ -8,16 +8,7 @@
 .dv2-nav a[aria-current]{opacity:1;border-color:var(--dv2-accent)}
 .dv2-nav a span{font-size:.65rem;letter-spacing:.12em}
 .dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:transparent;z-index:1;overflow:clip}
-.dv2-index{position:absolute;right:5%;top:5%;font:300 12cqw Georgia,serif;opacity:.09;pointer-events:none}
 .dv2-layer{position:absolute;min-width:0;transform-origin:center;overflow:visible}
-.dv2-layer[data-kind=title]{font-family:var(--dv2-display);font-size:clamp(45px,6.7cqw,112px);line-height:.96;font-weight:600;letter-spacing:-.045em;text-wrap:balance}
-.dv2-layer[data-kind=body],.dv2-layer[data-kind=text]{font-family:var(--dv2-sans);font-size:clamp(12px,1.2cqw,15px);font-weight:400;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
-.dv2-layer[data-kind=eyebrow]{font-family:var(--dv2-sans);font-size:10px;font-weight:800;line-height:1.6;letter-spacing:.21em;text-transform:uppercase}
-.dv2-layer h2,.dv2-layer p,.dv2-layer small{margin:0;font:inherit;color:inherit;letter-spacing:inherit;overflow-wrap:anywhere;white-space:pre-wrap}
-.dv2-layer [data-dv2-visual]{width:100%;height:100%;border-radius:inherit}
-.dv2-layer img{display:block;width:100%;height:100%;border-radius:inherit}
-.dv2-layer[data-kind=image] [data-dv2-visual]{overflow:hidden;background:color-mix(in srgb,var(--dv2-bg) 85%,var(--dv2-paper));contain:paint}
-.dv2-layer[data-kind=image] img{max-width:100%;object-position:center;object-fit:cover}
 .dv2-layer[data-kind=image]:not([data-editable]){pointer-events:none}
 .dv2-layer[data-editable]{touch-action:none;cursor:move}
 .dv2-layer[data-selected]{outline:2px solid #4788ff;outline-offset:3px}
@@ -28,15 +19,11 @@
 .dv2-footer{position:relative;z-index:1;padding:3rem 7%;font:600 1.5rem var(--dv2-display);border-top:1px solid color-mix(in srgb,var(--dv2-ink) 15%,transparent)}
 .dv2[data-device=mobile]{max-width:480px;margin:auto}
 .dv2[data-device=mobile] .dv2-page{aspect-ratio:9/19}
-.dv2[data-device=mobile] .dv2-layer[data-kind=title]{font-size:clamp(40px,10.5cqw,74px);line-height:1.02}
-.dv2[data-device=mobile] .dv2-layer[data-kind=body],.dv2[data-device=mobile] .dv2-layer[data-kind=text]{font-size:12px;line-height:1.85}
-.dv2[data-device=mobile] .dv2-layer[data-kind=eyebrow]{font-size:10px}
 .dv2 a:focus-visible,.dv2 button:focus-visible{outline:2px solid #4788ff;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.dv2 *{scroll-behavior:auto}}
 
 /* Reuse original SVG geometry and its motion classes; only adapt the host.
    One background per document, not one per section. */
-.dv2 > :is(.pt-silk-stage,.pt-flow-stage){position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none;user-select:none}
 .dv2[data-palette=red-gold]{--dv2-bg:#470007;--dv2-ink:#fff3e8;background:radial-gradient(ellipse at 48% 7%,#de4c1938,transparent 28%),radial-gradient(ellipse at 5% 53%,#bb171638,transparent 39%),radial-gradient(ellipse at 95% 92%,#a5472b41,transparent 33%),linear-gradient(170deg,#470007 0%,#790309 17%,#50020b 46%,#62070e 73%,#2e020b 100%)}
 .dv2[data-palette=red-white]{--dv2-bg:#6b0717;--dv2-ink:#fffafb;background:radial-gradient(ellipse at 75% 15%,#f57c8c6b,transparent 40%),radial-gradient(ellipse at 14% 70%,#c522424f,transparent 45%),linear-gradient(145deg,#53020c,#990e24 45%,#570515)}
 .dv2[data-palette=yellow-white]{--dv2-bg:#fff9e6;--dv2-ink:#332508;background:radial-gradient(ellipse at 76% 13%,#ffdc7399,transparent 38%),radial-gradient(ellipse at 18% 63%,#f8d87f6b,transparent 52%),linear-gradient(145deg,#fffef7,#fce7a4 45%,#fff9e4)}
@@ -45,27 +32,28 @@
 .dv2[data-palette=seafoam-white]{--dv2-bg:#f2fffd;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#f2fffd 45%,#f9ffff 100%)}
 .dv2[data-palette=silver-white]{--dv2-bg:#f3f7fa;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#f3f7fa 45%,#fdfefe 100%)}
 .dv2[data-palette=navy-white]{--dv2-bg:#eef5fb;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#eef5fb 45%,#f9fcff 100%)}
-@media(max-width:680px){.dv2 > :is(.pt-silk-stage,.pt-flow-stage){opacity:.9}}
 
-/* Original title styles, kept as design tokens rather than separate renderers. */
-.dv2[data-style=cinematic]{--dv2-display:'Barlow Condensed','Arial Narrow',Impact,sans-serif}
-.dv2[data-style=minimal]{--dv2-display:var(--dv2-sans)}
-.dv2[data-style=cinematic] .dv2-layer[data-kind=title]{font-size:clamp(58px,8cqw,143px);font-weight:800;line-height:.85;letter-spacing:-.018em;text-transform:uppercase}
-.dv2[data-style=minimal] .dv2-layer[data-kind=title]{font-size:clamp(40px,5.1cqw,78px);font-weight:800;line-height:1.13;letter-spacing:-.065em}
-.dv2[data-device=mobile] .dv2-layer[data-kind=title]{font-size:clamp(40px,10.5cqw,74px)}
-.dv2[data-palette=ice-blue] .dv2-layer[data-kind=title],.dv2[data-palette=seafoam-white] .dv2-layer[data-kind=title],.dv2[data-palette=silver-white] .dv2-layer[data-kind=title],.dv2[data-palette=navy-white] .dv2-layer[data-kind=title]{letter-spacing:-.055em}
+
 
 /* Preserve silk geometry; remove independent per-spark animations that repaint the full SVG. */
-.dv2 .pt-silk-stage__spark{animation:none}
 
-/* A single compact loading view; images are prepared before mounting the public scene. */
-.dv2-loading{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;background:#180e12;color:#fff5e8;font-family:'Be Vietnam Pro',Arial,sans-serif}
-.dv2-loading__content{width:min(100%,300px);text-align:center}
-.dv2-loading__brand{font:600 36px 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em}
-.dv2-loading p{font-size:13px;line-height:1.6;opacity:.85}
-.dv2-loading progress{width:100%;height:4px;accent-color:#dcb77c}
 
-/* Initial state is installed synchronously before the browser paints.
-   The expanded observer starts the reveal before the image reaches the viewport. */
-.dv2 [data-dv2-photo-pending]{opacity:0}
-@media(prefers-reduced-motion:reduce){.dv2 [data-dv2-photo-pending]{opacity:1}}
+
+
+
+/* Neutral display baseline: no motion, filters, decorative typography or image styling. */
+.dv2-layer{font:inherit;line-height:1.45}
+.dv2-layer h2,.dv2-layer p,.dv2-layer small{margin:0;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.dv2-layer h2{font-family:var(--dv2-display);font-size:clamp(22px,3cqw,44px);font-weight:400}
+.dv2-layer p,.dv2-layer small{font:inherit}
+.dv2-layer [data-dv2-visual]{width:100%;height:100%}
+.dv2-layer img{display:block;width:100%;height:100%;object-fit:contain}
+.dv2-layer,.dv2-layer [data-dv2-visual],.dv2-layer img{animation:none;transition:none;filter:none;box-shadow:none;border-radius:0}
+.dv2-layer[data-kind=image] [data-dv2-visual]{overflow:hidden}
+.dv2-silk-static,.dv2-silk-static > :is(.pt-silk-stage,.pt-flow-stage),.dv2-silk-bitmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.dv2-silk-static{z-index:0}
+.dv2-silk-static *{animation:none!important;transition:none!important}
+.dv2-silk-bitmap{visibility:hidden}
+.dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{visibility:visible}
+.dv2-silk-static[data-bitmap=ready] svg{visibility:hidden}
+.dv2-silk-static :is(.pt-silk-stage__light-veil,.pt-flow-stage__softlight){z-index:2}

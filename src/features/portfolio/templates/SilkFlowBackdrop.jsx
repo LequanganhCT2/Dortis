@@ -15,12 +15,14 @@ const TONES={
  * drifting fabric; this is procedural SVG, not a static or stock photograph.
  */
 export default function SilkFlowBackdrop({
-  layout='diagonal',direction='down-right',palette='ice-blue',motionPaused=false
+  layout='diagonal',direction='down-right',palette='ice-blue',motionPaused=false,sceneHeight
 }){
   const root=useRef(null)
   const id=useId().replace(/:/g,'')
-  const [height,setHeight]=useState(6400)
+  const [measuredHeight,setHeight]=useState(6400)
+  const height=sceneHeight??measuredHeight
   useEffect(()=>{
+    if(sceneHeight!=null)return undefined
     const parent=root.current?.parentElement
     if(!parent)return undefined
     const resize=()=>{
@@ -34,7 +36,7 @@ export default function SilkFlowBackdrop({
     const observer=new ResizeObserver(resize)
     observer.observe(parent)
     return ()=>observer.disconnect()
-  },[])
+  },[sceneHeight!=null])
   const sheets=useMemo(()=>FLOW_SHEETS.map(sheet=>({
     ...sheet,paths:buildChiffonSheets(sheet,height,layout,direction)
   })),[height,layout,direction])

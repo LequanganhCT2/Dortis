@@ -15,13 +15,15 @@ import {tintSilkColor} from './portfolioPalette'
  */
 const MAX_SCENE=26000
 export default function SilkStageBackdrop({
-  layout='diagonal',direction='down-right',motionPaused=false,palette='red-gold'
+  layout='diagonal',direction='down-right',motionPaused=false,palette='red-gold',sceneHeight
 }){
   const root=useRef(null)
   const id=useId().replace(/:/g,'')
-  const [height,setHeight]=useState(6400)
+  const [measuredHeight,setHeight]=useState(6400)
+  const height=sceneHeight??measuredHeight
   const choice=normalizeFabricChoice(layout,direction)
   useEffect(()=>{
+    if(sceneHeight!=null)return undefined
     const el=root.current
     const parent=el?.parentElement
     if(!el||!parent)return undefined
@@ -36,7 +38,7 @@ export default function SilkStageBackdrop({
     const ro=new ResizeObserver(update)
     ro.observe(parent)
     return ()=>ro.disconnect()
-  },[])
+  },[sceneHeight!=null])
   const fabric=useMemo(()=>FABRIC_BRANCHES.map(branch=>({
     ...branch,bands:buildFabricBands(branch,height,choice.layout,choice.direction)
   })),[height,choice.layout,choice.direction])
