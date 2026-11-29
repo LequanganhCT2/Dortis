@@ -358,7 +358,7 @@ export default function PublishedPortfolio(){
   const studio={selection:customSelection,select:selectCustom,clear:clearSelection,patch:patchItem,duplicate:duplicateItem,remove:removeItem,move:moveItem}
   async function enterStudio(){if(await studioSession.open())setEditMode(true)}
   function previewStudio(){clearSelection();setEditMode(false);finishPendingPublicEdits();setReplayKey(v=>v+1)}
-  async function publishStudio(){if(frames.dirty&&!(await frames.save()))return;if(await studioSession.publish()){clearSelection();setEditMode(false);setDeviceOverride(null);setReplayKey(v=>v+1)}}
+  async function publishStudio(){if(frames.dirty){setSaveNotice('Hãy lưu thiết kế CSS trước khi xuất bản nội dung.');setEditMode(true);return;}if(await studioSession.publish()){clearSelection();setEditMode(false);setDeviceOverride(null);setReplayKey(v=>v+1)}}
   async function discardStudio(){if(frames.dirty&&!window.confirm('Bỏ thay đổi CSS chưa lưu?'))return;frames.reset();if(await studioSession.discard()){clearSelection();setEditMode(false);setDeviceOverride(null)}}
   useEffect(()=>{
     if(!studioSession.active||!editMode)return

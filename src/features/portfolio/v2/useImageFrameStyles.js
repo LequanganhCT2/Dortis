@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from './imageFrameModel.js'
 const BUCKET='dortis-portfolio-styles'
 const validId=id=>/^[a-f0-9-]{36}$/i.test(id||'')
@@ -20,7 +20,7 @@ export default function useImageFrameStyles(supabase,id){
     if(response.ok)data=parseFrameStylesheet(await response.text())
     else if(response.status!==404){
      const body=await response.json().catch(()=>null)
-     if(String(body?.statusCode)!=='404'&&body?.error!=='not_found'&&body?.error!=='Object not found')throw Error('Không đọc được CSS đã lưu')
+     if(String(body?.statusCode)!=='404'&&body?.error!=='not_found'&&body?.error!=='Object not found'&&body?.message!=='Object not found')throw Error('Không đọc được CSS đã lưu')
     }
     if(active){latest.current=data;saved.current=data;setRecords(data);setWritable(true)}
    }catch{if(active)setNotice('Không đọc được file thiết kế. Đang dùng khung mặc định; tải lại trước khi lưu.')}
@@ -54,5 +54,6 @@ export default function useImageFrameStyles(supabase,id){
   }catch(e){setNotice('Chưa lưu được thiết kế: '+(e.message||'Lỗi Storage'));return false}
   finally{busy.current=false;setSaving(false)}
  }
- return {records,ready,writable,dirty,saving,notice,patch,reset,save,css:frameStylesheet(records)}
+ const css=useMemo(()=>frameStylesheet(records),[records])
+ return {records,ready,writable,dirty,saving,notice,patch,reset,save,css}
 }

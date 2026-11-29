@@ -7,7 +7,7 @@ import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
 import PortfolioBackdrop from './PortfolioBackdrop.jsx'
 import {mediaLoadingPolicy} from './publicMediaCache.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
-import {frameForItem,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
+import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import './portfolio-v2.css'
 
 const pct=v=>Number(v||0)+'%'
@@ -34,10 +34,10 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   if(!custom&&kind!=='image'&&!text&&!editing)return null
   function select(){if(custom)editor.studio?.select(section.id,key);else if(editor.onPublicSelect)editor.onPublicSelect(section.id,key,ref.current);else editor.onSelectLayer?.(key)}
   const framed=kind==='image'&&Boolean(editor.publicPage||editor.frameRecords)
-  const frame=framed?frameForItem(content,section,item,device,editor.frameRecords):null
+  const frame=framed?(editor.frameRecords?.[frameKey(section.id,key,device)]||defaultImageFrame(g,device)):null
   const frameEditing=framed&&editing&&Boolean(editor.onFramePatch)
   function start(e,resize=false){
-    if(!editing||e.button!==0||textEditing||type.locked||(!resize&&e.detail>1))return
+    if(!editing||e.button!==0||textEditing||(!framed&&type.locked)||(!resize&&e.detail>1))return
     e.stopPropagation();select()
     if(framed&&!frameEditing)return
     const box=ref.current.parentElement.getBoundingClientRect()
@@ -81,8 +81,8 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     <div data-dv2-visual="">
       {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
-    {active&&frameEditing&&!type.locked&&<button type="button" className="dv2-frame-move" aria-label="Di chuyển khung ảnh" onPointerDown={e=>start(e,'frame')}>✥</button>}
-    {active&&editing&&!type.locked&&(!framed||frameEditing)&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
+    {active&&frameEditing&&<button type="button" className="dv2-frame-move" aria-label="Di chuyển khung ảnh" onPointerDown={e=>start(e,'frame')}>✥</button>}
+    {active&&editing&&(framed?frameEditing:!type.locked)&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>
 }
 export default function PortfolioV2({publishedView,instance,profile,device='desktop',urls={},motionPaused=false,template,...editor}){

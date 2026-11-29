@@ -23,8 +23,8 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
   const [pendingImages,setPendingImages]=useState(null)
   const [pos,setPos]=useState(null)
   const panel=useRef(null),drag=useRef(null),upload=useRef(null),replace=useRef(null)
-  useEffect(()=>{if(studio.selection?.sectionId){setSectionId(studio.selection.sectionId);setWorkspace('properties')}},[studio.selection?.sectionId])
-  useEffect(()=>{if(baseSelection?.sectionId){setSectionId(baseSelection.sectionId);setWorkspace('properties')}},[baseSelection?.sectionId])
+  useEffect(()=>{if(studio.selection?.sectionId){setSectionId(studio.selection.sectionId);setWorkspace('properties')}},[studio.selection?.sectionId,studio.selection?.id])
+  useEffect(()=>{if(baseSelection?.sectionId){setSectionId(baseSelection.sectionId);setWorkspace('properties')}},[baseSelection?.sectionId,baseSelection?.layerId])
   const section=sections.find(s=>s.id===sectionId)||sections[0]
   const items=studioElements(publication,section?.id)
   const item=items.find(e=>studio.selection?.sectionId===section?.id&&studio.selection?.id===e.id)
