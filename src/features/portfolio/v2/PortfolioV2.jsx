@@ -95,10 +95,10 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       const photoCount=items.filter(item=>item.kind==='image'?item.path&&!item[device]?.hidden:item.asset?.path).length
       const auto=galleryOverrides(items,device,s.layout==='mosaic'&&!s.body)
       const firstPhoto=items.find(item=>item.kind==='image'?item.path:item.asset?.path)
-      if(i===0&&firstPhoto)firstPhoto.priority=true
+      const priorityId=i===0?firstPhoto?.id:undefined
       const links=safeSourceLinks(s.links)
       return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} onClickCapture={editor.onSelectSection?()=>editor.onSelectSection(s.id):undefined} style={scene&&scene.background!=='ribbon-luxury'?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
-        {items.map(item=><Layer key={item.id} {...{item,section:s,device,urls,content,scene,editor,photoCount}} autoFrame={auto[item.id]}/>)}
+        {items.map(item=><Layer key={item.id} {...{section:s,device,urls,content,scene,editor,photoCount}} item={{...item,priority:item.id===priorityId}} autoFrame={auto[item.id]}/>)}
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
     })}
