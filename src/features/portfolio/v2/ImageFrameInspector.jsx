@@ -1,7 +1,8 @@
 import React,{useState} from 'react'
+import FormatPainter from './FormatPainter.jsx'
 import {changeFrameRatio,normalizeFrame} from './imageFrameModel.js'
 const ratios=[['3:4',.75],['4:3',4/3],['1:1',1],['16:9',16/9],['9:16',9/16],['2:3',2/3]]
-export default function ImageFrameInspector({frame,device,onChange,disabled}){
+export default function ImageFrameInspector({frame,device,onChange,disabled,onApplyFormat}){
  const [tab,setTab]=useState('frame')
  const patch=p=>onChange(normalizeFrame({...frame,...p},device))
  const number=(label,key,min,max,step=.1)=><label>{label}<input type="number" min={min} max={max} step={step} value={frame[key]} onChange={e=>{if(e.target.value!=='')patch({[key]:Number(e.target.value)})}}/></label>
@@ -17,5 +18,6 @@ export default function ImageFrameInspector({frame,device,onChange,disabled}){
     <small>Kéo tay cầm trên ảnh để di chuyển khung, kéo góc dưới để thay đổi kích thước.</small>
    </>:<>{range('Zoom','zoom',1,3,.01)}{range('Ngang','cropX',0,100,1)}{range('Dọc','cropY',0,100,1)}<button type="button" onClick={()=>patch({zoom:1,cropX:50,cropY:50})}>Đặt lại crop ảnh</button><small>Khi khóa tỷ lệ, kéo trực tiếp trong ảnh để căn vị trí mà không đổi khung.</small></>}
   </fieldset>
+  <FormatPainter label="ảnh" onApply={onApplyFormat} disabled={disabled} image/>
  </div>
 }

@@ -64,3 +64,8 @@
 .ds-panel .ds-layer-danger{color:#ffaaaa}
 .ds-layer-empty{margin:4px 0;padding:10px;color:var(--ds-muted);font-size:12px}
 .ds-panel .ds-layer-unused{border-color:#364352}.ds-panel .ds-layer-edit{background:#284b79;border-color:#568de2}
+
+.ds-format-painter{display:grid;gap:7px;min-width:0;margin:5px 0 0;padding:10px;border:1px solid #48658b;border-radius:8px;background:#202d3e}
+.ds-format-painter legend{padding:0 5px;font-weight:650;color:#c9dfff;font-size:12px}
+.ds-panel .ds-format-painter button{background:#28466c;border-color:#486d9e;text-align:left}
+.ds-panel .ds-format-painter button:hover:not(:disabled){background:#335781}

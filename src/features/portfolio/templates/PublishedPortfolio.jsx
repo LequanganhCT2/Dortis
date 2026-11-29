@@ -12,7 +12,7 @@ import {setSlotImage} from './model.js'
 import {manageContentBlock,addStudioSection,newStudioElement,patchStudioElement,replaceStudioElements,studioElements,resolveStudioLayout,isStudioText} from './studioModel.js'
 import StudioPanel from './StudioPanel'
 import {layerRows} from '../v2/layerListModel.js'
-import {titleFontUpdates,removeBaseImage} from '../v2/studioBulkActions.js'
+import {formatGroup,FORMAT_LABELS,formatUpdates,effectiveTextFormat,removeBaseImage} from '../v2/studioBulkActions.js'
 import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
@@ -436,6 +436,21 @@ export default function PublishedPortfolio(){
   const selectedFrame=selected?.kind==='image'?frameForItem(content,selected.section,selected.item,device,frames.records):null
   const selectedText=selected?.kind==='text'?textDesignForItem(content,selected.section,selected.item,device,frames.records):null
   const designChange=value=>{if(selected)frames.patch(selected.section.id,selected.id,device,value)}
+  const formatLabel=FORMAT_LABELS[formatGroup(selected?.item)]
+  function applyFormat(scope,bothDevices){
+    if(!editorActive||!frames.writable||frames.saving||!selected||!formatLabel)return
+    let source=selectedFrame||selectedText
+    if(selectedText){
+      const nodes=document.querySelectorAll('.dv2 [data-text-section][data-text-id]')
+      const layer=Array.from(nodes).find(node=>node.dataset.textSection===selected.section.id&&node.dataset.textId===selected.id)
+      const visual=layer?.querySelector('[data-dv2-visual] > :first-child')
+      if(visual)source=effectiveTextFormat(selectedText,getComputedStyle(visual))
+    }
+    const updates=formatUpdates({publication,content,records:frames.records,selected,source,device,scope,bothDevices})
+    if(!updates.length){setSaveNotice('Không có phần tử cùng loại để áp dụng.');return}
+    if(!window.confirm('Sao chép định dạng '+formatLabel+' cho '+updates.length+' phần tử theo thiết bị? Nội dung giữ nguyên.'))return
+    if(frames.patchMany(updates))setSaveNotice('Đã áp dụng định dạng cho '+updates.length+' phần tử theo thiết bị. Nhấn Lưu thiết kế CSS để lưu.')
+  }
   const textContent=selected?.kind==='text'?(selected.custom?selected.item.text:getPublishedText(publication,selected.section.id,device,selected.id)):''
   const backdropKey=id+':'+publishedAt
   const waiting=Boolean(publication&&!loading&&readyBackdrop!==backdropKey)
@@ -493,6 +508,6 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} onDeleteLayer={deleteLayer} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} isTitle={selected.custom?selected.item.kind==='title':selected.id==='title'} onApplyAllTitles={font=>frames.patchMany(titleFontUpdates(publication,content,frames.records,font))} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} onDeleteLayer={deleteLayer} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} onApplyFormat={applyFormat} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} formatLabel={formatLabel} onApplyFormat={applyFormat} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
   </div>
 }
