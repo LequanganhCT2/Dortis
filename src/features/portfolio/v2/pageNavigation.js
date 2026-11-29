@@ -1,5 +1,6 @@
 // Interruptible page stepping on desktop; Studio and mobile remain native.
 import {createPageTransition} from './pageTransition.js'
+import {createFastPageScroll} from './fastPageScroll.js'
 export function nextPageStop(stops,position,direction,tolerance=8){
  const ordered=[...new Set(stops.filter(Number.isFinite))].sort((a,b)=>a-b)
  return direction>0?ordered.find(y=>y>position+tolerance):ordered.slice().reverse().find(y=>y<position-tolerance)
@@ -47,8 +48,17 @@ export function wheelDestination(current,target,steps,count){
  return Math.max(0,Math.min(count-1,base+steps))
 }
 export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=true,pageWheel=false}){
+ const motion=createFastPageScroll({
+  position:()=>window.scrollY,write:top=>window.scrollTo({top,behavior:'instant'}),
+  viewport:()=>window.innerHeight,now:()=>performance.now(),
+  requestFrame:fn=>requestAnimationFrame(fn),cancelFrame:id=>cancelAnimationFrame(id),
+  onFinish:()=>{const index=transition.destination;if(index!==null)transition.activate(index)}
+ })
  const transition=createPageTransition({
-  pages:()=>pages(root),scroll:(top,behavior)=>window.scrollTo({top,behavior}),
+  pages:()=>pages(root),scroll:(top,behavior)=>{
+   if(behavior==='smooth'&&pageWheel){motion.start(top);return}
+   motion.cancel();window.scrollTo({top,behavior})
+  },
   position:()=>window.scrollY,delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
   reducedMotion:()=>!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
   onActive,onReveal,onExitEnd
@@ -86,7 +96,7 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
   navigate,
   dispose(){
    detach();root.removeEventListener('wheel',wheel);root.removeEventListener('touchstart',interrupt)
-   window.removeEventListener('keydown',keyboard);transition.clear()
+   window.removeEventListener('keydown',keyboard);motion.cancel();transition.clear()
   }
  }
 }

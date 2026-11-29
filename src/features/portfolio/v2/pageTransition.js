@@ -1,5 +1,5 @@
 // Latest destination wins. CSS exit/entry never blocks navigation.
-export const EXIT_MS=260
+export const EXIT_MS=180
 export const HEADER_TIMEOUT_MS=1800
 export function createPageTransition({pages,scroll,position,delay,clearDelay,reducedMotion,onActive,onReveal,onExitEnd}){
  let active=-1,revealed=-1,exiting=null,exitTimer=null,target=null,targetTimer=null
