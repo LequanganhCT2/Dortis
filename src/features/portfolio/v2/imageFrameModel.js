@@ -51,7 +51,8 @@ export function frameForItem(content,section,item,device,records={}){
 }
 export function textDesignForItem(content,section,item,device,records={}){
  const record=records[frameKey(section.id,item.id,device)]
- return record?.kind==='text'?record:normalizeTextDesign(geometryForItem(content,section,item,device))
+ const {x,y,w}=geometryForItem(content,section,item,device)
+ return record?.kind==='text'?record:normalizeTextDesign({x,y,w})
 }
 const properties=['x','y','w','h','ratio','locked','cropX','cropY','zoom']
 export function frameStylesheet(records){

@@ -27,3 +27,6 @@
 .ds-footer{flex:none;display:grid;gap:7px;padding:10px 12px;border-top:1px solid var(--ds-line);background:#202a38}.ds-status{font-size:11px;color:#b8c6d8;overflow-wrap:anywhere}
 .ds-panel button.ds-primary{background:#3876d4;border-color:#568de2;color:white;font-weight:650}
 @media(max-width:520px){.pt-studio-panel.ds-panel{right:6px;top:var(--studio-panel-y,64px);max-height:calc(100dvh - var(--studio-panel-y,64px) - 8px);width:min(322px,calc(100vw - 12px))}.ds-panel[style]{right:auto}}
+
+.ds-panel input[type=file][hidden]{display:none!important}
+.ds-panel .ds-ratios i{display:block;width:auto}

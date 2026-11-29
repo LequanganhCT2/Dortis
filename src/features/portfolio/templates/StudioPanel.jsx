@@ -43,7 +43,7 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
     <input ref={replace} hidden type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(!file||!current)return;if(current.custom)onUpload(current.section.id,[file],current.id);else onReplaceBase(current.section.id,current.id,file)}}/>
     {pending&&<NewImagePreview files={pending.files} busy={busy} onCancel={()=>setPending(null)} onConfirm={async(appearance,entries)=>{const ok=await onUpload(pending.sectionId,pending.files,undefined,appearance,entries);if(ok===false)throw Error('Tải ảnh chưa hoàn tất');setPending(null)}}/>}
    </div>
-   <footer className="ds-footer"><div className="ds-status" role="status">{frameTools?.notice||notice||'CSS và nội dung lưu riêng'}</div>
+   <footer className="ds-footer"><div className="ds-status" role="status">{frameTools?.notice||'CSS và nội dung lưu riêng'}{notice&&<div>{notice}</div>}</div>
     <button className="ds-primary" disabled={locked||!frameTools?.dirty||!frameTools?.writable} onClick={()=>frameTools.save()}>{frameTools?.saving?'Đang lưu CSS…':'Lưu thiết kế CSS'}</button>
     <div className="ds-grid"><button disabled={locked} onClick={onPreview}>Xem trước</button><button disabled={locked} onClick={onPublish}>Xuất bản nội dung</button></div>
     <details><summary>Tùy chọn bản nháp</summary><div className="ds-grid"><button disabled={locked||!frameTools?.dirty} onClick={()=>frameTools.reset()}>Bỏ CSS chưa lưu</button><button disabled={locked} onClick={onDiscard}>Hủy bản nháp</button></div></details>

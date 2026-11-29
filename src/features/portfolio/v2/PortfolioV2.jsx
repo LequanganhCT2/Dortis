@@ -52,7 +52,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
       drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,mode,frame,cropBox,image:{width:image?.naturalWidth||1,height:image?.naturalHeight||1},next:null}
       e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();return
     }
-    if(textEditingCSS){drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,resize,textDesign:normalizeTextDesign(textDesign||g),next:null};e.currentTarget.setPointerCapture(e.pointerId);return}
+    if(textEditingCSS){drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,resize,textDesign:normalizeTextDesign(textDesign||{x:g.x,y:g.y,w:g.w}),next:null};e.currentTarget.setPointerCapture(e.pointerId);return}
     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,resize,next:null}
     e.currentTarget.setPointerCapture(e.pointerId)
   }
