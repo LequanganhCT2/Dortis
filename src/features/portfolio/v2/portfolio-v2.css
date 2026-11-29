@@ -64,3 +64,8 @@
 .dv2-loading__brand{font:600 36px 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em}
 .dv2-loading p{font-size:13px;line-height:1.6;opacity:.85}
 .dv2-loading progress{width:100%;height:4px;accent-color:#dcb77c}
+
+/* Initial state is installed synchronously before the browser paints.
+   The expanded observer starts the reveal before the image reaches the viewport. */
+.dv2 [data-dv2-photo-pending]{opacity:0}
+@media(prefers-reduced-motion:reduce){.dv2 [data-dv2-photo-pending]{opacity:1}}
