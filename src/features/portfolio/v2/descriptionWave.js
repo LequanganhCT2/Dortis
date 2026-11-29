@@ -8,7 +8,8 @@ export const WAVE_BATCH=19
 export const WAVE_RUN=24
 // Sparse pages (especially the opening title and nickname) should breathe
 // rather than repeat the same short sweep several times per second.
-export function waveTiming(count,headingsOnly=false){
+export function waveTiming(count,headingsOnly=false,opening=false){
+ if(opening&&(headingsOnly||count<=24))return {stagger:Math.min(150,Math.max(120,Math.ceil(3000/Math.max(1,count)))),duration:1350}
  if(count>24&&!headingsOnly)return {stagger:WAVE_STAGGER,duration:WAVE_DURATION}
  return {stagger:Math.min(260,Math.max(160,Math.ceil(5600/Math.max(1,count)))),duration:1800}
 }
@@ -58,8 +59,8 @@ export function createDescriptionWave({delay,clearDelay,animate,paused}){
   if(cursor>=units.length){cursor=0;schedule(waveLoopDelay(units.length,timing))}
   else schedule(timing.stagger)
  }
- function start(next,wait=1800,headingsOnly=false){
-  stop();units=Array.from(next);timing=waveTiming(units.length,headingsOnly)
+ function start(next,wait=1800,headingsOnly=false,opening=false){
+  stop();units=Array.from(next);timing=waveTiming(units.length,headingsOnly,opening)
   if(units.length)schedule(wait)
  }
  return {start,stop}
@@ -84,7 +85,7 @@ export function attachDescriptionWave(root,doc){
   const {layers,units}=collectTextWave(page)
   const wait=Math.max(0,...layers.map(node=>parseFloat(node.style.getPropertyValue('--dv2-reveal-delay'))||0))+1250
   const headingsOnly=layers.length>0&&layers.every(node=>/^(title|eyebrow|subtitle\d*)$/.test(node.getAttribute('data-reveal-role')||''))
-  wave.start(units,wait,headingsOnly)
+  wave.start(units,wait,headingsOnly,index===0)
  }
  function onVisibility(){
   if(doc.hidden||reduced()){wave.stop();return}

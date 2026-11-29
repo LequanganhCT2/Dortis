@@ -121,3 +121,23 @@ test('scheduler uses the sparse-page timing and restores normal timing on a long
  cb();assert.equal(ms,80);assert.deepEqual(seen.at(-1),[0,1050])
  w.stop()
 })
+
+test('opening page uses a moderate sweep and other pages retain their existing timings',()=>{
+ assert.deepEqual(waveTiming(18,true,true),{stagger:150,duration:1350})
+ assert.deepEqual(waveTiming(40,true,true),{stagger:120,duration:1350})
+ assert.deepEqual(waveTiming(18,true,false),{stagger:260,duration:1800})
+ assert.deepEqual(waveTiming(100,false,true),{stagger:80,duration:1050})
+ const opening=waveTiming(18,true,true)
+ assert.equal(waveLoopDelay(18,opening),opening.stagger)
+ assert.ok((WAVE_BATCH-1)*opening.stagger>=opening.duration)
+ assert.ok(Math.abs(gentleWaveKeyframes(1,opening.duration)[1].offset*opening.duration-105)<.001)
+})
+test('opening timing is used only until the next page is activated',()=>{
+ let cb,ms,duration
+ const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{},paused:()=>false,animate:(_id,_delay,d)=>{duration=d;return {cancel(){}}}})
+ const units=Array.from({length:18},(_,i)=>i)
+ w.start(units,0,true,true);cb();assert.equal(ms,150);assert.equal(duration,1350)
+ w.start(units,0,true,false);cb();assert.equal(ms,260);assert.equal(duration,1800)
+ w.start(Array.from({length:50},(_,i)=>i),0);cb();assert.equal(ms,80);assert.equal(duration,1050)
+ w.stop()
+})
