@@ -12,6 +12,7 @@ import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './image
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
 import AnimatedText from './AnimatedText.jsx'
+import Snowfall from './Snowfall.jsx'
 import {matchingRender} from './imageRenderModel.js'
 import {isLayerDeleted} from './layerDeletion.js'
 import {attachFreeNavigation,jumpToPage} from './pageNavigation.js'
@@ -23,6 +24,8 @@ import './section-reveal.css'
 import './section-transition.css'
 import './text-motion.css'
 import './ambient-motion.css'
+import './description-motion.css'
+import './snowfall.css'
 
 const pct=v=>Number(v||0)+'%'
 function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFrame}){
@@ -164,6 +167,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       const links=safeSourceLinks(s.links)
       return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} onClickCapture={editor.onSelectSection?()=>editor.onSelectSection(s.id):undefined} style={scene&&scene.background!=='ribbon-luxury'?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
         {items.map(item=><Layer key={item.id} {...{section:s,device,urls,content,scene,editor,photoCount}} item={{...item,priority:item.id===priorityId,loading:media.loading,fetchPriority:media.priority}} autoFrame={auto[item.id]}/>)}
+        {revealScope&&<Snowfall/>}
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
     })}

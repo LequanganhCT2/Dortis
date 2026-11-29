@@ -1,10 +1,11 @@
-// Limit continuous movement to three focal layers per active section.
-// Descriptions stay still so the visitor can read them comfortably.
+// Limit continuous movement to selected focal layers and one description.
+// The description wave is bounded to twelve text units.
 export function ambientLayers(layers){
  const chosen=new Map()
  for(const node of layers){
-  const role=node.dataset.revealRole
-  if((role==='title'||role==='eyebrow'||role==='image')&&!chosen.has(role))chosen.set(role,node)
+  const sourceRole=node.dataset.revealRole
+  const role=sourceRole==='body'||sourceRole==='note'?'description':sourceRole
+  if((role==='title'||role==='eyebrow'||role==='image'||role==='description')&&!chosen.has(role))chosen.set(role,node)
  }
  return chosen
 }

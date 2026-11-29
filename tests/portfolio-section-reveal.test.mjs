@@ -76,6 +76,6 @@ test('ambient motion selects only one title, nickname and image and cleans up on
  const a=layer('title','a'),b=layer('title','b'),c=layer('eyebrow','c'),d=layer('image','d'),e=layer('image','e'),f=layer('body','f'),p=page([a,b,c,d,e,f]),q=page([])
  const r=createSectionReveal({querySelectorAll:()=>[p,q]})
  r.activate(0)
- assert.deepEqual([a,b,c,d,e,f].map(n=>n.attrs.get('data-ambient-role')),['title',undefined,'eyebrow','image',undefined,undefined])
+ assert.deepEqual([a,b,c,d,e,f].map(n=>n.attrs.get('data-ambient-role')),['title',undefined,'eyebrow','image',undefined,'description'])
  r.activate(1);assert.ok([a,b,c,d,e,f].every(n=>!n.attrs.has('data-ambient-role')))
 })

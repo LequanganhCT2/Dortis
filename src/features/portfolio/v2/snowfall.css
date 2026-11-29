@@ -1,0 +1,20 @@
+/* Sparse snow decoration, independent from the silk canvas and page layout. */
+.dv2-snow{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:16;--snow-color:#fff7eb}
+.dv2[data-theme=light] .dv2-snow{--snow-color:#7198b0}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-snow{display:block}
+.dv2-snow-track{position:absolute;top:0;bottom:0;left:var(--snow-x);width:var(--snow-size)}
+.dv2-snow-track i{display:block;width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:var(--snow-color)}
+@keyframes dv2-snow-fall{
+ 0%{transform:translate3d(0,-8px,0);opacity:0}
+ 12%{opacity:.55}
+ 84%{opacity:.45}
+ 100%{transform:translate3d(var(--snow-sway),100%,0);opacity:0}
+}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-snow .dv2-snow-track{
+ animation:dv2-snow-fall var(--snow-duration) linear var(--snow-phase) infinite;
+}
+.dv2[data-device=mobile] .dv2-snow-track:nth-child(n+6){display:none}
+.dv2[data-ambient-paused] .dv2-snow-track{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-snow{display:none!important}
+}

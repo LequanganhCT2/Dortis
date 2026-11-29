@@ -6,7 +6,7 @@ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('vi',{gran
 export function textMotionParts(text,role,font='default',scriptNickname=false){
  if(typeof text!=='string'||!text)return []
  const heading=role==='title'||role==='eyebrow'||subtitleNumber(role)>0
- const letters=heading&&!scriptNickname&&!scriptFonts.has(font)&&segmenter&&text.length<=120
+ const letters=(heading||role==='body'||role==='note')&&!scriptNickname&&!scriptFonts.has(font)&&segmenter&&text.length<=120
  if(letters){
   const parts=Array.from(segmenter.segment(text),entry=>entry.segment)
   let i=0
