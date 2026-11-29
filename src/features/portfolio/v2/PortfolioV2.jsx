@@ -18,6 +18,7 @@ import SectionHeader from '../../../shared/ui/section-header/SectionHeader.jsx'
 import {createSectionReveal} from './sectionReveal.js'
 import './portfolio-v2.css'
 import './section-reveal.css'
+import './section-transition.css'
 
 const pct=v=>Number(v||0)+'%'
 function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFrame}){

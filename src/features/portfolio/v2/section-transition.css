@@ -1,0 +1,27 @@
+/* Exit and arrival are separate from the existing cinematic layer reveal.
+ * Only page content moves. Header, artboard geometry and silk stay static. */
+@keyframes dv2-page-exit-down{
+ from{opacity:1;transform:scale(1)}
+ to{opacity:0;transform:translateY(-24px) scale(.86)}
+}
+@keyframes dv2-page-exit-up{
+ from{opacity:1;transform:scale(1)}
+ to{opacity:0;transform:translateY(24px) scale(.86)}
+}
+.dv2-page[data-page-exit] > :is(.dv2-layer,.dv2-links){
+ animation:dv2-page-exit-down 260ms cubic-bezier(.4,0,.7,1) both;
+ pointer-events:none;
+}
+.dv2-page[data-page-exit=up] > :is(.dv2-layer,.dv2-links){
+ animation-name:dv2-page-exit-up;
+}
+.dv2-page[data-page-pending] > :is(.dv2-layer,.dv2-links){
+ opacity:0;pointer-events:none;
+}
+.dv2-page[data-page-pending] > :is(.dv2-layer,.dv2-links):focus-within{
+ opacity:1;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2-page[data-page-exit] > :is(.dv2-layer,.dv2-links){animation:none;pointer-events:auto}
+ .dv2-page[data-page-pending] > :is(.dv2-layer,.dv2-links){opacity:1;pointer-events:auto}
+}
