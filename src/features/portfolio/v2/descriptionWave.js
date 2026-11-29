@@ -1,9 +1,17 @@
 // One bounded scheduler for all text on the active page, including custom
 // descriptions. Interleave layers so a long first block cannot starve others.
 export const WAVE_STAGGER=85
-export const WAVE_DURATION=340
-export const WAVE_BATCH=5
+export const WAVE_DURATION=560
+// Allow the complete slow landing; never cut a live hop at the old limit.
+export const WAVE_BATCH=8
 export const WAVE_REST=850
+export function gentleWaveKeyframes(){
+ return [
+  {translate:'0 0',offset:0,easing:'cubic-bezier(.2,.65,.35,1)'},
+  {translate:'0 max(-.065em, -2px)',offset:.18,easing:'cubic-bezier(.4,0,.3,1)'},
+  {translate:'0 0',offset:1}
+ ]
+}
 export function interleaveTextUnits(groups){
  const result=[]
  const count=Math.max(0,...groups.map(g=>g.length))
@@ -52,7 +60,7 @@ export function attachDescriptionWave(root,doc){
   paused:()=>doc.hidden||reduced(),
   animate:node=>{
    if(!node.animate||!node.isConnected||node.closest?.('a:focus'))return null
-   return node.animate([{translate:'0 0',offset:0},{translate:'0 -.16em',offset:.43},{translate:'0 0',offset:1}],{duration:WAVE_DURATION,easing:'cubic-bezier(.3,.7,.3,1)',fill:'none'})
+   return node.animate(gentleWaveKeyframes(),{duration:WAVE_DURATION,easing:'linear',fill:'none'})
   }
  })
  let page=null

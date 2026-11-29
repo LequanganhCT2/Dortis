@@ -16,7 +16,7 @@ test('description wave visits all text units with bounded animation batches',()=
  assert.equal(ambientLayers([a,b]).get('description'),a)
  const css=read('description-motion.css')
  assert.doesNotMatch(read('AnimatedText.jsx'),/rank<12/)
- assert.match(read('descriptionWave.js'),/WAVE_BATCH=5/)
+ assert.match(read('descriptionWave.js'),/WAVE_BATCH=8/)
  assert.match(read('descriptionWave.js'),/WAVE_STAGGER=85/)
  assert.match(read('descriptionWave.js'),/cursor\+\+/)
  assert.match(read('descriptionWave.js'),/data-text-id\]\[data-reveal-order\]/)

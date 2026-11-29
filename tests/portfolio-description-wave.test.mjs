@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,WAVE_REST,collectTextWave} from '../src/features/portfolio/v2/descriptionWave.js'
+import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,WAVE_REST,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
 import {textWaveGroups} from '../src/features/portfolio/v2/textMotion.js'
 test('all text units are visited in order with 85ms spacing and bounded handles',()=>{
  let cb=null,ms=0,active=0,peak=0,seen=[]
@@ -44,4 +44,18 @@ test('second and later descriptions participate immediately alongside other text
  const title=layer(0,['T','i']),body=layer(2,['a','b','c','d']),body2=layer(3,['x','y']),body3=layer(4,['z'])
  const page={querySelectorAll:selector=>{assert.match(selector,/data-text-id/);assert.doesNotMatch(selector,/data-ambient-role/);return [body2,body3,body,title]}}
  assert.deepEqual(collectTextWave(page).units,['T','a','x','z','i','b','y','c','d'])
+})
+
+test('gentle wave rises quickly and settles slowly without overshoot or early cancellation',()=>{
+ const frames=gentleWaveKeyframes()
+ assert.equal(WAVE_DURATION,560)
+ assert.equal(WAVE_STAGGER,85)
+ assert.equal(frames[0].translate,'0 0')
+ assert.equal(frames[1].translate,'0 max(-.065em, -2px)')
+ assert.equal(frames[1].offset,.18)
+ assert.equal(frames[2].translate,'0 0')
+ assert.equal(frames[2].offset,1)
+ assert.ok(frames[1].offset*WAVE_DURATION<110)
+ assert.ok((1-frames[1].offset)*WAVE_DURATION>450)
+ assert.ok(WAVE_BATCH*WAVE_STAGGER>WAVE_DURATION)
 })

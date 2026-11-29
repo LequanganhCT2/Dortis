@@ -1,4 +1,4 @@
-/* Every text layer participates; only five animation handles at once.
+/* Every text layer participates; at most eight animation handles at once.
  * Transform-only hops do not animate layout offsets. */
 .dv2-layer[data-text-id] [data-dv2-text-wave]{
  display:inline-block;vertical-align:baseline;max-width:100%;overflow-wrap:anywhere;
