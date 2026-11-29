@@ -183,7 +183,7 @@ export default function PortfolioInstanceEditor({
           visualTheme:content.visualTheme==='classic'?'classic':view.visualTheme,
           sections:publicSections},
         scenes:content.scenes||{},positions:content.positions||{},
-        typography:content.typography||{},studioElements:content.studioElements||{}
+        typography:content.typography||{},studioElements:content.studioElements||{},deletedLayers:content.deletedLayers||{}
       }
       const {data,error:publishError}=await supabase.rpc('publish_artist_portfolio',{
         p_instance_id:instance.id,p_revision:instance.revision||1,

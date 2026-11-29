@@ -43,7 +43,7 @@ function candidates(publication,section,device){
  const images=(section.images||[]).flatMap((asset,i)=>asset?.path?[{id:'image:'+i}]:[])
  const notes=(publication.scenes?.[section.id]?.[device]?.notes||[]).filter(note=>String(note.text||'').trim()).map(note=>({id:'note:'+note.id}))
  const custom=studioElements(publication,section.id).filter(item=>item.kind==='image'?Boolean(item.path):Boolean(String(item.text||'').trim()))
- return [...base,...images,...notes,...custom]
+ return [...base,...images,...notes,...custom].filter(item=>publication.deletedLayers?.[section.id]?.[item.id]!==true)
 }
 export function formatUpdates({publication,content,records,selected,source,device,scope='section',bothDevices=false}){
  if(!selected||!source||!['section','portfolio'].includes(scope)||!['desktop','mobile'].includes(device))return []

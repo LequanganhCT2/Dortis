@@ -9,6 +9,7 @@ import {mediaLoadingPolicy} from './publicMediaCache.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
 import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
+import {isLayerDeleted} from './layerDeletion.js'
 import './portfolio-v2.css'
 
 const pct=v=>Number(v||0)+'%'
@@ -90,7 +91,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     <div data-dv2-visual="">
       {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{text}</a>:<Tag style={textStyle}>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
-    {active&&editing&&!textEditing&&editor.onDeleteLayer&&(custom||kind==='image'&&asset?.path||kind!=='image'&&Boolean(text))&&<button type="button" className="dv2-layer-delete" aria-label="Xóa layer đang chọn" title="Xóa layer khỏi Portfolio" disabled={editor.layerDeleteBusy}
+    {active&&editing&&!textEditing&&editor.onDeleteLayer&&<button type="button" className="dv2-layer-delete" aria-label="Xóa layer đang chọn" title="Xóa layer khỏi Portfolio" disabled={editor.layerDeleteBusy}
       onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
       onClick={e=>{e.stopPropagation();if(!editor.layerDeleteBusy&&window.confirm('Xóa layer này khỏi Portfolio? Dữ liệu gốc được giữ nguyên.'))editor.onDeleteLayer(section.id,{id:key,kind,custom})}}>
       <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>
@@ -118,7 +119,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     <nav className="dv2-nav" aria-label="Các khu vực Portfolio">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={i===0?'location':undefined} onClick={e=>{e.preventDefault();document.getElementById('pt-'+s.id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</nav>
     {sections.map((s,i)=>{
       const scene=getScene(content,s,device)
-      const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)]
+      const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)].filter(item=>!isLayerDeleted(content,s.id,item.id))
       const photoCount=items.filter(item=>item.kind==='image'?item.path&&!item[device]?.hidden:item.asset?.path).length
       const auto=galleryOverrides(items,device,s.layout==='mosaic'&&!s.body)
       const firstPhoto=items.find(item=>item.kind==='image'?item.path:item.asset?.path)

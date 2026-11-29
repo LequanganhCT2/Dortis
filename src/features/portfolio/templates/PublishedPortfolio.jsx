@@ -11,6 +11,7 @@ import {removeSceneNote} from './sectionDesign.js'
 import {setSlotImage} from './model.js'
 import {manageContentBlock,addStudioSection,newStudioElement,patchStudioElement,replaceStudioElements,studioElements,resolveStudioLayout,isStudioText} from './studioModel.js'
 import StudioPanel from './StudioPanel'
+import {deletePortfolioLayer} from '../v2/layerDeletion.js'
 import {layerRows} from '../v2/layerListModel.js'
 import {formatGroup,FORMAT_LABELS,formatUpdates,effectiveTextFormat,removeBaseImage} from '../v2/studioBulkActions.js'
 import {quickTextPreset} from './textQuickLayouts.js'
@@ -294,13 +295,8 @@ export default function PublishedPortfolio(){
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),item]))))selectCustom(sectionId,item.id)
   }
   function deleteLayer(sectionId,row){
-    if(!admin||!editMode||!publication)return
-    if(row.custom){removeItem(sectionId,row.id);return}
-    if(row.kind==='image'){
-      const index=Number(row.id.slice(6))
-      if(!/^image:\d+$/.test(row.id))return
-      if(studioSession.commit(pair=>removeBaseImage(pair,sectionId,index)))clearSelection()
-    }else deletePublicText(sectionId,row.id)
+    if(!admin||!editMode||!publication||studioSession.busy||frames.saving)return
+    if(studioSession.commit(pair=>deletePortfolioLayer(pair,sectionId,row.id,device)))clearSelection()
   }
   function layerVisibility(sectionId,row){
     if(row.custom)patchItem(sectionId,row.id,{hidden:!row.hidden})
@@ -408,7 +404,7 @@ export default function PublishedPortfolio(){
     scenes:publication.scenes||{},
     positions:publication.positions||{},
     typography:publication.typography||{},studioElements:publication.studioElements||{},
-    contentBlockHidden:publication.contentBlockHidden||{},contentBlockOrder:publication.contentBlockOrder||[],
+    deletedLayers:publication.deletedLayers||{},contentBlockHidden:publication.contentBlockHidden||{},contentBlockOrder:publication.contentBlockOrder||[],
     revealSpeed:view?.revealSpeed
   }:null
   const customSection=view?.sections?.find(s=>s.id===customSelection?.sectionId)

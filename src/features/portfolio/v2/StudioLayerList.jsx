@@ -22,7 +22,7 @@ export default function StudioLayerList({publication,section,device,current,disa
    <div className="ds-layer-line">
     <span className="ds-layer-grip" draggable={enabled} title={enabled?'Kéo để đổi thứ tự lớp':undefined} onDragStart={e=>{dragging.current=row.id;setMenu(null);e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',row.id)}} onDragEnd={()=>{dragging.current=null;setDrop(null)}}><Glyph name="grip" size={13}/></span>
     <button type="button" className="ds-layer-select" aria-pressed={active} title={row.name} onClick={select} onDoubleClick={()=>{onSelect(row);onEdit();setMenu(null)}}>
-      <span className="ds-layer-kind" data-kind={row.kind}><Glyph name={row.kind}/></span><span className="ds-layer-name"><strong>{row.name}</strong><small>{row.empty?'Trống':row.kind==='image'?'Ảnh':row.kind==='text'?(row.roleLabel||'Chữ'):'Hình khối'} · {row.custom?'Studio':'Gốc'}</small></span>
+      <span className="ds-layer-kind" data-kind={row.kind}><Glyph name={row.kind}/></span><span className="ds-layer-name"><strong>{row.name}</strong><small>{row.kind==='image'?'Ảnh':row.kind==='text'?(row.roleLabel||'Chữ'):'Hình khối'}{row.empty?' · Trống':''}</small></span>
     </button>
     {!emptyRow&&<button type="button" className="ds-layer-icon" disabled={disabled||!onToggle} aria-label={row.hidden?'Hiện '+row.name:'Ẩn '+row.name} title={row.hidden?'Hiện layer':'Ẩn layer'} onClick={()=>onToggle(row)}><Glyph name={row.hidden?'hidden':'eye'}/></button>}
     <button type="button" className="ds-layer-icon" aria-label={'Thao tác '+row.name} aria-expanded={menu===row.id} onClick={()=>setMenu(v=>v===row.id?null:row.id)}><Glyph name="more"/></button>
@@ -33,7 +33,7 @@ export default function StudioLayerList({publication,section,device,current,disa
      <button disabled={disabled||row.empty} onClick={()=>{onDuplicate(row);setMenu(null)}}>Nhân bản</button>
      <button disabled={!canDrag||idx<=0} onClick={()=>reorder(row,filled[idx-1],false)}>Lên một lớp</button>
      <button disabled={!canDrag||idx<0||idx>=filled.length-1} onClick={()=>reorder(row,filled[idx+1],true)}>Xuống một lớp</button>
-     {!row.empty&&<button className="ds-layer-danger" disabled={disabled} onClick={()=>{if(window.confirm('Xóa layer khỏi Portfolio? Dữ liệu gốc được giữ nguyên.')){onDelete(row);setMenu(null)}}}>Xóa layer</button>}
+     {<button className="ds-layer-danger" disabled={disabled} onClick={()=>{if(window.confirm('Xóa layer khỏi Portfolio? Dữ liệu gốc được giữ nguyên.')){onDelete(row);setMenu(null)}}}>Xóa layer</button>}
    </div>}
   </div>
  }
