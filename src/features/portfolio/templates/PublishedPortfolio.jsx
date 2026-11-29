@@ -12,6 +12,7 @@ import {setSlotImage} from './model.js'
 import {manageContentBlock,addStudioSection,newStudioElement,patchStudioElement,replaceStudioElements,studioElements,resolveStudioLayout,isStudioText} from './studioModel.js'
 import StudioPanel from './StudioPanel'
 import {layerRows} from '../v2/layerListModel.js'
+import {titleFontUpdates,removeBaseImage} from '../v2/studioBulkActions.js'
 import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
@@ -292,6 +293,15 @@ export default function PublishedPortfolio(){
     const item=newStudioElement(kind,crypto.randomUUID(),image?{path:image.path,alt:image.alt||''}:{text:getPublishedText(publication,sectionId,device,key)||section[key]||''})
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),item]))))selectCustom(sectionId,item.id)
   }
+  function deleteLayer(sectionId,row){
+    if(!admin||!editMode||!publication)return
+    if(row.custom){removeItem(sectionId,row.id);return}
+    if(row.kind==='image'){
+      const index=Number(row.id.slice(6))
+      if(!/^image:\d+$/.test(row.id))return
+      if(studioSession.commit(pair=>removeBaseImage(pair,sectionId,index)))clearSelection()
+    }else deletePublicText(sectionId,row.id)
+  }
   function layerVisibility(sectionId,row){
     if(row.custom)patchItem(sectionId,row.id,{hidden:!row.hidden})
     else applyPublicEdit(sectionId,row.id,'position',{hidden:!row.hidden})
@@ -482,6 +492,6 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} onDeleteLayer={deleteLayer} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} isTitle={selected.custom?selected.item.kind==='title':selected.id==='title'} onApplyAllTitles={font=>frames.patchMany(titleFontUpdates(publication,content,frames.records,font))} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
   </div>
 }

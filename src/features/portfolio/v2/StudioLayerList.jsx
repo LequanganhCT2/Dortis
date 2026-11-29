@@ -31,7 +31,7 @@ export default function StudioLayerList({publication,section,device,current,disa
      <button disabled={disabled||row.empty} onClick={()=>{onDuplicate(row);setMenu(null)}}>Nhân bản</button>
      <button disabled={!canDrag||idx<=0} onClick={()=>reorder(row,filled[idx-1],false)}>Lên một lớp</button>
      <button disabled={!canDrag||idx<0||idx>=filled.length-1} onClick={()=>reorder(row,filled[idx+1],true)}>Xuống một lớp</button>
-     {row.custom&&<button className="ds-layer-danger" disabled={disabled} onClick={()=>{if(window.confirm('Xóa layer đã chọn?')){onDelete(row);setMenu(null)}}}>Xóa layer</button>}
+     {!row.empty&&<button className="ds-layer-danger" disabled={disabled} onClick={()=>{if(window.confirm('Xóa layer khỏi Portfolio? Dữ liệu gốc được giữ nguyên.')){onDelete(row);setMenu(null)}}}>Xóa layer</button>}
    </div>}
   </div>
  }

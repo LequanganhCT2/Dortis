@@ -34,13 +34,14 @@ export default function useImageFrameStyles(supabase,id){
   const warn=e=>{e.preventDefault();e.returnValue=''}
   window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)
  },[dirty])
- function patch(section,layer,device,value){
-  const key=frameKey(section,layer,device)
-  if(!writable||busy.current||!key)return
-  const next={...latest.current,[key]:value?.kind==='text'?normalizeTextDesign(value):normalizeFrame(value,device)}
+ function patchMany(updates){
+  if(!writable||busy.current||!updates.length)return false
+  const next={...latest.current}
+  for(const {section,layer,device,value} of updates){const key=frameKey(section,layer,device);if(key)next[key]=value?.kind==='text'?normalizeTextDesign(value):normalizeFrame(value,device)}
   history.current={past:[...history.current.past.slice(-39),latest.current],future:[]}
-  latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu')
+  latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu');return true
  }
+ function patch(section,layer,device,value){return patchMany([{section,layer,device,value}])}
  function undo(){if(busy.current||!history.current.past.length)return;const value=history.current.past.pop();history.current.future.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã hoàn tác CSS')}
  function redo(){if(busy.current||!history.current.future.length)return;const value=history.current.future.pop();history.current.past.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã làm lại CSS')}
  function reset(){if(busy.current)return;history.current={past:[],future:[]};latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
@@ -59,5 +60,5 @@ export default function useImageFrameStyles(supabase,id){
   finally{busy.current=false;setSaving(false)}
  }
  const css=useMemo(()=>frameStylesheet(records),[records])
- return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
+ return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,patchMany,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
 }
