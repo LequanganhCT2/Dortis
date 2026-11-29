@@ -4,6 +4,8 @@ import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
 import {getScene} from '../templates/sectionDesign.js'
 import {resolveStudioLayout,studioElements} from '../templates/studioModel.js'
 export const DEFAULT_RATIO=.75
+export const FRAME_POSITION_MIN=-100
+export const FRAME_POSITION_MAX=200
 export const pageAspect=device=>device==='mobile'?9/19:16/9
 const n=(v,f)=>Number.isFinite(Number(v))?Number(v):f
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
@@ -14,7 +16,7 @@ export function normalizeFrame(raw={},device='desktop'){
  const a=pageAspect(device),ratio=clamp(n(raw.ratio,DEFAULT_RATIO),.2,5),locked=raw.locked!==false
  let w=clamp(n(raw.w,20),1,100),h=clamp(n(raw.h,40),1,100)
  if(locked){w=Math.min(w,100*ratio/a);h=w*a/ratio}
- return {x:round(clamp(n(raw.x,0),0,100-w)),y:round(clamp(n(raw.y,0),0,100-h)),w:round(w),h:round(h),
+ return {x:round(clamp(n(raw.x,0),FRAME_POSITION_MIN,FRAME_POSITION_MAX)),y:round(clamp(n(raw.y,0),FRAME_POSITION_MIN,FRAME_POSITION_MAX)),w:round(w),h:round(h),
   ratio:round(locked?ratio:clamp(w*a/h,.01,100)),locked,cropX:round(clamp(n(raw.cropX,50),0,100)),cropY:round(clamp(n(raw.cropY,50),0,100)),zoom:round(clamp(n(raw.zoom,1),1,3))}
 }
 export function defaultImageFrame(g,device){
@@ -87,7 +89,7 @@ export function parseFrameStylesheet(css){
    const prefix='--df-'+p+':',value=declarations[i]
    if(!value.startsWith(prefix))throw Error('Thuộc tính CSS không hợp lệ')
    const s=value.slice(prefix.length),percent=['x','y','w','h','cropX','cropY'].includes(p)
-   if(!(percent?/^\d+(?:\.\d+)?%$/:/^\d+(?:\.\d+)?$/).test(s))throw Error('Giá trị CSS không hợp lệ')
+   if(!(['x','y'].includes(p)?/^-?\d+(?:\.\d+)?%$/:percent?/^\d+(?:\.\d+)?%$/:/^\d+(?:\.\d+)?$/).test(s))throw Error('Giá trị CSS không hợp lệ')
    raw[p]=p==='locked'?s==='1':parseFloat(s)
   })
   out[frameKey(m[2],m[3],m[1])]=normalizeFrame(raw,m[1])

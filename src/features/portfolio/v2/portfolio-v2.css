@@ -82,3 +82,8 @@
 .dv2-layer:not([data-kind=image]) [data-dv2-visual]{overflow:visible}
 .dv2-layer[data-text-id] [data-dv2-visual]{height:auto}
 .dv2-layer[data-text-id] [data-dv2-visual]>:is(h2,p,small,a){overflow:visible}
+
+/* Explicit crop mode: a locked ratio constrains resize, not translation. */
+.dv2-frame-crop-toggle{position:absolute;top:-14px;left:-12px;z-index:4;display:grid;place-items:center;width:28px;height:28px;padding:0;background:#fff;color:#235fc7;border:1px solid #4788ff;border-radius:5px;cursor:pointer;touch-action:manipulation}
+.dv2-frame-crop-toggle[aria-pressed=true]{background:#235fc7;color:#fff}
+.dv2-layer[data-frame-id][data-editable]:not([data-frame-crop]){cursor:move}

@@ -24,12 +24,12 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   else if(Number.isFinite(raw.z))g.z=raw.z
   if(!abs)g=visibleFrame(g,base)
   if(autoFrame)g={...g,...autoFrame}
-  const ref=useRef(null),drag=useRef(null),[preview,setPreview]=useState(null),[inline,setInline]=useState(false)
+  const ref=useRef(null),drag=useRef(null),[preview,setPreview]=useState(null),[inline,setInline]=useState(false),[cropMode,setCropMode]=useState(false)
   const active=custom?editor.studio?.selection?.sectionId===section.id&&editor.studio?.selection?.id===key:(editor.publicSelection?.sectionId===section.id&&editor.publicSelection?.layerId===key)||(editor.editSectionId===section.id&&editor.selectedLayer===key)
   const adminPreview=editor.editSectionId===section.id
   const editing=custom?Boolean(editor.studio):Boolean(editor.onPublicSelect)||adminPreview
   const textEditing=custom?inline&&editing:editor.editingText?.sectionId===section.id&&editor.editingText?.layerId===key
-  useEffect(()=>{if(!active||!editing)setInline(false)},[active,editing])
+  useEffect(()=>{if(!active||!editing){setInline(false);setCropMode(false)}},[active,editing])
   const text=custom?item.text||'':item.text
   const asset=custom?item:item.asset
   const src=urls[asset?.path]
@@ -51,7 +51,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     const box=ref.current.parentElement.getBoundingClientRect()
     if(frameEditing){
       const image=ref.current.querySelector('img'),cropBox=ref.current.getBoundingClientRect()
-      const mode=resize===true?'resize':resize==='frame'?'move':frame.locked&&image?.naturalWidth?'pan':'move'
+      const mode=resize===true?'resize':resize==='frame'?'move':(cropMode||e.altKey)&&image?.naturalWidth?'pan':'move'
       drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,mode,frame,cropBox,image:{width:image?.naturalWidth||1,height:image?.naturalHeight||1},next:null}
       e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();return
     }
@@ -87,7 +87,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   }
   const textStyle=textDesignStyle(textDesign)
   const crop=frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
-  return <div ref={ref} className="dv2-layer" data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&frame.locked?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
+  return <div ref={ref} className="dv2-layer" data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={editing?begin:undefined} onPointerDown={editing?start:undefined} onPointerMove={editing?move:undefined} onPointerUp={editing?e=>finish(e,true):undefined} onPointerCancel={editing?e=>finish(e,false):undefined} onLostPointerCapture={editing?e=>finish(e,false):undefined}>
     <div data-dv2-visual="">
       {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{text}</a>:<Tag style={textStyle}>{text||'＋ Thêm nội dung'}</Tag>}
@@ -97,6 +97,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
       onClick={e=>{e.stopPropagation();if(!editor.layerDeleteBusy&&window.confirm('Xóa layer này khỏi Portfolio? Dữ liệu gốc được giữ nguyên.'))editor.onDeleteLayer(section.id,{id:key,kind,custom})}}>
       <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>
     </button>}
+    {active&&frameEditing&&<button type="button" className="dv2-frame-crop-toggle" aria-pressed={cropMode} aria-label={cropMode?'Thoát căn ảnh':'Căn ảnh trong khung'} title={cropMode?'Thoát căn ảnh':'Căn ảnh trong khung'} onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setCropMode(v=>!v)}}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3v15h15M3 6h15v15"/></svg></button>}
     {active&&frameEditing&&<button type="button" className="dv2-frame-move" aria-label="Di chuyển khung ảnh" onPointerDown={e=>start(e,'frame')}>✥</button>}
     {active&&editing&&(framed?(frameEditing||!editor.publicPage):!type.locked)&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>
