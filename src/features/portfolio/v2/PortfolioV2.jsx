@@ -130,6 +130,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     const reveal=createSectionReveal(root.current)
     const controller=attachFreeNavigation(root.current,{
       enabled:revealEnabled,
+      pageWheel:revealEnabled&&device==='desktop',
       onActive:index=>header.current?.setActiveIndex(index),
       onReveal:index=>reveal.activate(index,revealEnabled)
     })

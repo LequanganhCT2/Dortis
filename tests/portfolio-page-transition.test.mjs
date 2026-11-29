@@ -2,15 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createPageTransition,EXIT_MS,HEADER_TIMEOUT_MS} from '../src/features/portfolio/v2/pageTransition.js'
-import {sectionIndexAt} from '../src/features/portfolio/v2/pageNavigation.js'
+import {sectionIndexAt,createWheelStepper,wheelDestination} from '../src/features/portfolio/v2/pageNavigation.js'
 function node(){const attrs=new Map();return {attrs,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)}}
 function harness(reduced=false){
  const pages=Array.from({length:6},node),events=[],timers=new Map()
  let y=0,id=0
- const t=createPageTransition({pages:()=>pages,scroll:(top,behavior)=>events.push(['scroll',top,behavior]),position:()=>y,delay:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearDelay:key=>timers.delete(key),reducedMotion:()=>reduced,onActive:i=>events.push(['active',i]),onReveal:i=>events.push(['reveal',i])})
+ const t=createPageTransition({pages:()=>pages,scroll:(top,behavior)=>{events.push(['scroll',top,behavior]);if(behavior==='instant')y=top},position:()=>y,delay:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearDelay:key=>timers.delete(key),reducedMotion:()=>reduced,onActive:i=>events.push(['active',i]),onReveal:i=>events.push(['reveal',i])})
  return {pages,events,t,timers,setY:v=>{y=v},flush:ms=>{for(const [id,v] of [...timers])if(v.ms===ms){timers.delete(id);v.fn()}}}
 }
-test('native scroll may skip any number of sections with no timer gate',()=>{
+test('native scroll may skip sections while only the latest exit remains',()=>{
  const h=harness(),{t,pages,events}=h
  t.activate(0);t.activate(3);t.activate(5)
  assert.deepEqual(events,[['reveal',0],['active',0],['reveal',3],['active',3],['reveal',5],['active',5]])
@@ -20,17 +20,43 @@ test('native scroll may skip any number of sections with no timer gate',()=>{
  assert.equal(pages[5].attrs.get('data-page-exit'),'up')
  h.flush(EXIT_MS);assert.ok(pages.every(p=>p.attrs.size===0))
 })
-test('header scroll starts immediately and latest destination replaces prior one',()=>{
+test('rapid wheel steps accumulate against requested destination before any arrival',()=>{
+ const h=harness(),{t,events}=h
+ t.activate(0)
+ for(const steps of [1,1,1,-1]){
+  const index=wheelDestination(t.active,t.destination,steps,6)
+  t.navigate(index,index*700)
+ }
+ assert.deepEqual(events.filter(e=>e[0]==='scroll'),[['scroll',700,'smooth'],['scroll',1400,'smooth'],['scroll',2100,'smooth'],['scroll',1400,'smooth']])
+ assert.equal(t.destination,2)
+ assert.ok(!events.some(e=>e[0]==='reveal'&&e[1]>0))
+ h.setY(1395);t.activate(2);assert.equal(t.destination,2)
+ h.setY(1400);t.activate(2);assert.equal(t.destination,null)
+ assert.deepEqual(events.at(-1),['reveal',2])
+})
+test('header retargets immediately; intermediate pages do not reveal',()=>{
  const h=harness(),{t,pages,events}=h
  t.activate(0);t.navigate(4,2800)
  assert.deepEqual(events.slice(-2),[['reveal',-1],['scroll',2800,'smooth']])
  t.activate(2);assert.deepEqual(events.at(-1),['active',2])
  t.navigate(5,3500);assert.deepEqual(events.at(-1),['scroll',3500,'smooth'])
- t.activate(3);t.activate(5)
+ t.activate(3);h.setY(3500);t.activate(5)
  assert.deepEqual(events.slice(-2),[['reveal',5],['active',5]])
  assert.ok(pages.every(p=>p.attrs.size===0));assert.equal(h.timers.size,0)
 })
-test('wheel interruption and timeout recover current section without waiting',()=>{
+test('wheel notch, fast deltas and trackpad increments never depend on CSS timing',()=>{
+ const step=createWheelStepper(),e=deltaY=>({deltaY,deltaX:0,deltaMode:0})
+ assert.equal(step(e(100),0),1)
+ assert.equal(step(e(120),12),1)
+ assert.equal(step(e(360),24),3)
+ assert.equal(step(e(-120),30),-1)
+ assert.equal(step(e(30),400),0)
+ assert.equal(step(e(30),410),0)
+ assert.equal(step(e(30),420),1)
+ assert.equal(step({deltaY:3,deltaX:0,deltaMode:1},430),1)
+ assert.equal(wheelDestination(0,5,2,6),5)
+})
+test('manual interruption and timeout recover current section',()=>{
  const h=harness(),{t,events}=h
  t.activate(0);t.navigate(4,2800);t.activate(1);h.setY(840);t.interrupt()
  assert.deepEqual(events.slice(-2),[['scroll',840,'instant'],['reveal',1]])
@@ -41,20 +67,21 @@ test('wheel interruption and timeout recover current section without waiting',()
 })
 test('reduced motion navigates instantly without exit animation',()=>{
  const h=harness(true);h.t.activate(0);h.t.navigate(4,2800);h.t.activate(4)
- assert.deepEqual(h.events,[['reveal',0],['active',0],['scroll',2800,'instant'],['reveal',4],['active',4]])
+ assert.deepEqual(h.events.filter(e=>e[0]==='scroll'),[['scroll',2800,'instant']])
+ assert.deepEqual(h.events.at(-1),['active',4])
  assert.ok(h.pages.every(p=>p.attrs.size===0))
 })
 test('footer and short sections resolve the same active index as navigation',()=>{
  assert.equal(sectionIndexAt([0,700,1400],710,1700),1)
  assert.equal(sectionIndexAt([0,700,1400],1300,1300),2)
 })
-test('native wheel remains passive and header uses same section controller',()=>{
+test('desktop wheel steps without a lock; mobile and editor stay native',()=>{
  const read=p=>readFileSync(new URL('../src/features/portfolio/v2/'+p,import.meta.url),'utf8')
  const css=read('section-transition.css'),nav=read('pageNavigation.js'),jsx=read('PortfolioV2.jsx')
  assert.match(css,/260ms/);assert.match(css,/scale\(\.86\)/)
- assert.match(nav,/addEventListener\('wheel',interrupt,\{passive:true\}\)/)
- assert.doesNotMatch(nav,/preventDefault\(|passive:false|data-page-transition|attachPageWheel/)
- assert.doesNotMatch(css,/data-page-pending|\.dv2-silk|\.dv2-nav|filter:|will-change/)
+ assert.match(nav,/addEventListener\('wheel',wheel,\{passive:!pageWheel\}\)/)
+ assert.match(nav,/wheelDestination\(current,target,steps,sections.length\)/)
+ assert.doesNotMatch(nav,/transition.busy|data-page-transition/)
+ assert.match(jsx,/pageWheel:revealEnabled&&device==='desktop'/)
  assert.match(jsx,/navigation.current.navigate\(page\)/)
- assert.match(jsx,/import '\.\/section-transition.css'/)
 })
