@@ -2,14 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,waveLoopDelay,WAVE_RUN,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
 import {textWaveGroups,textWaveVariation} from '../src/features/portfolio/v2/textMotion.js'
-test('all text units are visited in order with 48ms spacing and bounded handles',()=>{
+test('all text units are visited in order with 60ms spacing and bounded handles',()=>{
  let cb=null,ms=0,active=0,peak=0,seen=[]
  const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:id=>{seen.push(id);active++;peak=Math.max(peak,active);return {cancel(){active--}}}})
  w.start(Array.from({length:31},(_,i)=>i),100)
  assert.equal(ms,100)
  for(let i=0;i<31;i++){const run=cb;cb=null;run();assert.equal(ms,i===30?waveLoopDelay(31):WAVE_STAGGER)}
  assert.deepEqual(seen,Array.from({length:31},(_,i)=>i))
- assert.equal(WAVE_STAGGER,48);assert.ok(peak<=WAVE_BATCH)
+ assert.equal(WAVE_STAGGER,60);assert.ok(peak<=WAVE_BATCH)
  cb();assert.equal(seen.at(-1),0)
  w.stop();assert.equal(active,0);assert.equal(cb,null)
 })
@@ -49,7 +49,7 @@ test('text waves travel along contiguous layers without skipping later descripti
 test('gentle wave rises quickly and settles slowly without overshoot or early cancellation',()=>{
  const frames=gentleWaveKeyframes()
  assert.equal(WAVE_DURATION,840)
- assert.equal(WAVE_STAGGER,48)
+ assert.equal(WAVE_STAGGER,60)
  assert.equal(frames[0].translate,'0 0')
  assert.equal(frames[1].translate,'0 max(-.065em, -2px)')
  assert.equal(frames[1].offset,.12)

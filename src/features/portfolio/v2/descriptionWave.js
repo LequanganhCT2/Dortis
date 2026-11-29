@@ -1,7 +1,7 @@
 // One bounded scheduler for all text on the active page, including custom
 // descriptions. Sweep contiguous runs so the wave travels across adjacent
 // text instead of jumping between individual letters in different layers.
-export const WAVE_STAGGER=48
+export const WAVE_STAGGER=60
 export const WAVE_DURATION=840
 // Allow the complete slow landing; never cut a live hop at the old limit.
 export const WAVE_BATCH=19
