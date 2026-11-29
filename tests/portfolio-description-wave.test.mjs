@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,waveLoopDelay,WAVE_RUN,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
+import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,waveTiming,waveLoopDelay,WAVE_RUN,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
 import {textWaveGroups,textWaveVariation} from '../src/features/portfolio/v2/textMotion.js'
 test('all text units are visited in order with 80ms spacing and bounded handles',()=>{
  let cb=null,ms=0,active=0,peak=0,seen=[]
@@ -96,4 +96,28 @@ test('new letters start while previous letters are still moving and long loops h
  assert.equal(waveLoopDelay(100),WAVE_STAGGER)
  assert.ok(waveLoopDelay(1)>WAVE_DURATION)
  assert.ok((WAVE_BATCH-1)*WAVE_STAGGER>=WAVE_DURATION)
+})
+
+test('sparse opening pages sweep more slowly without slowing long descriptions',()=>{
+ const sparse=waveTiming(18)
+ assert.equal(sparse.stagger,260)
+ assert.equal(sparse.duration,1800)
+ assert.deepEqual(waveTiming(100),{stagger:80,duration:1050})
+ assert.equal(waveTiming(40,true).stagger,160)
+ assert.ok(sparse.stagger<sparse.duration)
+ assert.equal(waveLoopDelay(18,sparse),sparse.stagger)
+ assert.ok((WAVE_BATCH-1)*sparse.stagger>=sparse.duration)
+ assert.equal(gentleWaveKeyframes(1,sparse.duration)[1].offset*sparse.duration,105)
+})
+test('scheduler uses the sparse-page timing and restores normal timing on a long page',()=>{
+ let cb,ms,seen=[]
+ const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:(id,_delay,duration)=>{seen.push([id,duration]);return {cancel(){}}}})
+ w.start(Array.from({length:18},(_,i)=>i),0,true)
+ for(let i=0;i<18;i++){cb();assert.equal(ms,260)}
+ assert.equal(seen.length,18)
+ assert.ok(seen.every((x,i)=>x[0]===i&&x[1]===1800))
+ cb();assert.deepEqual(seen.at(-1),[0,1800])
+ w.start(Array.from({length:40},(_,i)=>i),0)
+ cb();assert.equal(ms,80);assert.deepEqual(seen.at(-1),[0,1050])
+ w.stop()
 })
