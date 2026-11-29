@@ -1,0 +1,51 @@
+/* Quiet living accents after the cinematic entrance. Only selected focal
+ * layers in the active page animate; original text and crop remain intact. */
+@keyframes dv2-ambient-title{
+ 0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-3px) scale(1.012)}
+}
+@keyframes dv2-ambient-nickname{
+ 0%,100%{transform:translateY(0) rotate(0)}
+ 50%{transform:translateY(3px) rotate(-.35deg)}
+}
+@keyframes dv2-ambient-photo{
+ 0%,100%{scale:1}
+ 50%{scale:1.022}
+}
+@keyframes dv2-ambient-sheen{
+ 0%,55%{transform:translateX(-130%) skewX(-16deg);opacity:0}
+ 63%{opacity:.2}
+ 83%{transform:translateX(130%) skewX(-16deg);opacity:0}
+ 100%{transform:translateX(130%) skewX(-16deg);opacity:0}
+}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=title] > [data-dv2-visual] > :is(h2,p,small){
+ animation:dv2-ambient-title 5.6s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=eyebrow] > [data-dv2-visual] > :is(h2,p,small){
+ animation:dv2-ambient-nickname 6.8s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img{
+ animation:dv2-ambient-photo 9s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+}
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after{
+ content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:linear-gradient(105deg,transparent 34%,#fff8e8 50%,transparent 66%);
+ animation:dv2-ambient-sheen 12s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+}
+/* Mobile keeps the quieter title accent; skip continuous photo compositing. */
+.dv2[data-device=mobile] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img,
+.dv2[data-device=mobile] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after{
+ animation:none;content:none;
+}
+.dv2[data-ambient-paused] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+.dv2[data-ambient-paused] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after,
+.dv2 > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+.dv2 > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
+ animation-play-state:paused;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+ .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
+  animation:none!important;
+ }
+}

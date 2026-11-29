@@ -1,4 +1,5 @@
 import {subtitleNumber} from './textRoles.js'
+import {ambientLayers} from './ambientMotion.js'
 
 // Semantic order, independent of canvas coordinates or stacking order.
 export function revealRank(role){
@@ -22,6 +23,7 @@ export function createSectionReveal(root){
   page.removeAttribute('data-reveal-active')
   for(const node of page.querySelectorAll('[data-reveal-order]')){
    node.removeAttribute('data-reveal-order')
+   node.removeAttribute('data-ambient-role')
    node.style.removeProperty('--dv2-reveal-delay')
   }
  }
@@ -49,6 +51,7 @@ export function createSectionReveal(root){
    node.setAttribute('data-reveal-order',String(i))
    node.style.setProperty('--dv2-reveal-delay',Math.round(i<5?i*220:1100+(i-5)*140)+'ms')
   })
+  for(const [role,node] of ambientLayers(layers))node.setAttribute('data-ambient-role',role)
   current=next
   current.setAttribute('data-reveal-active','')
  }
