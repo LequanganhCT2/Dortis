@@ -1,0 +1,58 @@
+import {useEffect,useRef,useState} from 'react'
+import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from './imageFrameModel.js'
+const BUCKET='dortis-portfolio-styles'
+const validId=id=>/^[a-f0-9-]{36}$/i.test(id||'')
+export default function useImageFrameStyles(supabase,id){
+ const [records,setRecords]=useState({}),[ready,setReady]=useState(false),[writable,setWritable]=useState(false),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState('')
+ const latest=useRef({}),saved=useRef({}),busy=useRef(false)
+ useEffect(()=>{
+  let active=true;const controller=new AbortController()
+  setReady(false);setWritable(false);setDirty(false);setNotice('');latest.current={};saved.current={};setRecords({})
+  if(!supabase||!validId(id)){setReady(true);return}
+  const url=supabase.storage.from(BUCKET).getPublicUrl(id+'.css').data.publicUrl
+  const timer=setTimeout(()=>controller.abort(),5000)
+  ;(async()=>{
+   try{
+    let suffix=''
+    try{suffix=sessionStorage.getItem('dortis-frame-version:'+id)||''}catch{}
+    const response=await fetch(url+(suffix?'?v='+encodeURIComponent(suffix):''),{signal:controller.signal})
+    let data={}
+    if(response.ok)data=parseFrameStylesheet(await response.text())
+    else if(response.status!==404){
+     const body=await response.json().catch(()=>null)
+     if(String(body?.statusCode)!=='404'&&body?.error!=='not_found'&&body?.error!=='Object not found')throw Error('Không đọc được CSS đã lưu')
+    }
+    if(active){latest.current=data;saved.current=data;setRecords(data);setWritable(true)}
+   }catch{if(active)setNotice('Không đọc được file thiết kế. Đang dùng khung mặc định; tải lại trước khi lưu.')}
+   finally{clearTimeout(timer);if(active)setReady(true)}
+  })()
+  return()=>{active=false;clearTimeout(timer);controller.abort()}
+ },[supabase,id])
+ useEffect(()=>{
+  if(!dirty)return
+  const warn=e=>{e.preventDefault();e.returnValue=''}
+  window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)
+ },[dirty])
+ function patch(section,layer,device,value){
+  const key=frameKey(section,layer,device)
+  if(!writable||busy.current||!key)return
+  const next={...latest.current,[key]:normalizeFrame(value,device)}
+  latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu')
+ }
+ function reset(){if(busy.current)return;latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
+ async function save(){
+  if(!dirty||!writable||busy.current)return false
+  busy.current=true;setSaving(true);setNotice('Đang lưu CSS…')
+  try{
+   const value=latest.current,css=frameStylesheet(value)
+   if(css.length>256000)throw Error('File CSS vượt giới hạn')
+   const {error}=await supabase.storage.from(BUCKET).upload(id+'.css',new Blob([css],{type:'text/css'}),{upsert:true,contentType:'text/css',cacheControl:'60'})
+   if(error)throw error
+   saved.current=value;setDirty(false);setNotice('Đã lưu CSS thiết kế công khai')
+   try{sessionStorage.setItem('dortis-frame-version:'+id,String(Date.now()))}catch{}
+   return true
+  }catch(e){setNotice('Chưa lưu được thiết kế: '+(e.message||'Lỗi Storage'));return false}
+  finally{busy.current=false;setSaving(false)}
+ }
+ return {records,ready,writable,dirty,saving,notice,patch,reset,save,css:frameStylesheet(records)}
+}

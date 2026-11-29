@@ -14,7 +14,7 @@ function NumberField({label,value,min,max,step=1,onChange}){
   },[value,min,max,step,onChange])
   return <label>{label}<input ref={ref} type="number" value={value} min={min} max={max} step={step} onChange={e=>{if(e.target.value!=='')onChange(Number(e.target.value))}}/></label>
 }
-export default function StudioPanel({publication,device,studio,baseSelection,busy,onAdd,onAddPresetLayer,onCloneBaseLayer,onAddSection,onBlockAction,onUpload,onReplaceBase,onPatchBaseImage,onSelectBase,onUndo,onRedo,canUndo,canRedo,onDevice,onPreview,onPublish,onDiscard,notice,inspector}){
+export default function StudioPanel({publication,device,studio,baseSelection,busy,onAdd,onAddPresetLayer,onCloneBaseLayer,onAddSection,onBlockAction,onUpload,onReplaceBase,onPatchBaseImage,onSelectBase,onUndo,onRedo,canUndo,canRedo,onDevice,onPreview,onPublish,onDiscard,notice,inspector,frameTools}){
   const sections=publication?.view?.sections||[]
   const [sectionId,setSectionId]=useState(sections[0]?.id||'')
   const [workspace,setWorkspace]=useState('layers')
@@ -91,13 +91,14 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
       {workspace==='properties'&&<>
       {!item&&!baseSelection&&<span>Chọn một layer để chỉnh thuộc tính.</span>}
       {baseSelection?.layerId?.startsWith('image:')&&!item&&<><button disabled={busy} onClick={()=>replace.current.click()}>Thay / thêm ảnh đang chọn</button>
-        {baseImage?.path&&<><label>Hiệu ứng ảnh<select value={photoMotionMode(baseImage)} onChange={e=>onPatchBaseImage(section.id,baseSelection.layerId,{motion:e.target.value,motionPointer:supportsPhotoPointer(e.target.value)})}>{PHOTO_MOTION_OPTIONS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
+        {!frameTools&&baseImage?.path&&<><label>Hiệu ứng ảnh<select value={photoMotionMode(baseImage)} onChange={e=>onPatchBaseImage(section.id,baseSelection.layerId,{motion:e.target.value,motionPointer:supportsPhotoPointer(e.target.value)})}>{PHOTO_MOTION_OPTIONS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
         <NumberField label="Cường độ ảnh (%)" value={photoMotionIntensity(baseImage)} min={0} max={100} onChange={value=>onPatchBaseImage(section.id,baseSelection.layerId,{motionIntensity:value})}/>
         {supportsPhotoPointer(photoMotionMode(baseImage))&&<label><span><input type="checkbox" checked={photoMotionPointer(baseImage)} onChange={e=>onPatchBaseImage(section.id,baseSelection.layerId,{motionPointer:e.target.checked})}/> Theo con trỏ</span></label>}</>}
       </>}
       {inspector}
       {item&&isStudioText(item.kind)&&<div className="pt-studio-panel__grid"><button onClick={()=>studio.duplicate(section.id,item.id)}>Nhân bản</button><button onClick={()=>patch({locked:!v.locked})}>{v.locked?'Mở khóa':'Khóa vị trí'}</button><label>Chuyển khu vực<select value={section.id} onChange={e=>studio.move(section.id,item.id,e.target.value)}>{sections.map(s=><option key={s.id} value={s.id}>{String(s.eyebrow||'').trim()||'Khu vực chưa có nhãn phụ'}</option>)}</select></label></div>}
-      {item&&!isStudioText(item.kind)&&<>
+      {item?.kind==='image'&&frameTools&&<><button disabled={busy} onClick={()=>replace.current.click()}>Thay ảnh</button><button onClick={()=>studio.duplicate(section.id,item.id)}>Nhân bản ảnh</button><button onClick={()=>{if(window.confirm('Xóa ảnh này khỏi portfolio?'))studio.remove(section.id,item.id)}}>Xóa ảnh</button></>}
+      {item&&!isStudioText(item.kind)&&(!frameTools||item.kind!=='image')&&<>
         <div className="pt-studio-panel__tabs">{[['content','Nội dung'],['type','Kiểu chữ'],['layout','Bố cục'],['style','Giao diện'],['motion','Hiệu ứng'],['layer','Layer']].map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
         {tab==='content'&&<><button type="button" style={{color:'#ff7777'}} disabled={busy} onClick={()=>{if(window.confirm('Xóa layer này?'))studio.remove(section.id,item.id)}}>Xóa nội dung / layer</button>{item.kind==='image'?<><label>Mô tả ảnh<input value={item.alt||''} onChange={e=>patch({alt:e.target.value})}/></label><button disabled={busy} onClick={()=>replace.current.click()}>Thay ảnh</button></>:item.kind!=='shape'?<><label>Nội dung<textarea rows={4} value={item.text||''} onChange={e=>patch({text:e.target.value})}/></label>{item.kind==='button'&&<label>Liên kết<input value={item.href||''} onChange={e=>patch({href:e.target.value})} placeholder="https://..."/></label>}</>:<span>Chỉnh nền, viền tại Giao diện.</span>}</>}
         {tab==='type'&&<>{isStudioText(item.kind)&&<><span>Kiểu chữ mặc định lấy từ template / title hoặc nội dung gốc.</span><button onClick={()=>patch({inheritTypography:true})}>Khôi phục CSS template</button></>}{pick('Font','font',STUDIO_FONTS.map(f=>[f,f]))}<div className="pt-studio-panel__grid">{num('Cỡ chữ','size',8,240)}{num('Độ đậm','weight',100,900,100)}{num('Giãn chữ','spacing',-8,20,.1)}{num('Giãn dòng','lineHeight',.7,3,.05)}{color('Màu chữ','color')}</div>{pick('Căn chữ','align',[['left','Trái'],['center','Giữa'],['right','Phải']])}</>}
@@ -115,6 +116,7 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
         {tab==='layer'&&<>{check('Ẩn layer','hidden')}{check('Khóa vị trí','locked')}<div className="pt-studio-panel__grid"><button onClick={()=>patch({z:v.z+1})}>Lên lớp</button><button onClick={()=>patch({z:v.z-1})}>Xuống lớp</button><button onClick={()=>studio.duplicate(section.id,item.id)}>Nhân bản</button><button onClick={()=>{if(window.confirm('Xóa layer này?'))studio.remove(section.id,item.id)}}>Xóa</button></div><label>Chuyển sang khu vực<select value={section.id} onChange={e=>studio.move(section.id,item.id,e.target.value)}>{sections.map(s=><option key={s.id} value={s.id}>{String(s.eyebrow||'').trim()||'Khu vực chưa có nhãn phụ'}</option>)}</select></label></>}
       </>}
       </>}
+      {frameTools&&<><div role="status">{frameTools.notice||'CSS ảnh lưu riêng, không ghi database'}</div><div className="pt-studio-panel__grid"><button disabled={!frameTools.dirty||!frameTools.writable||frameTools.saving} onClick={()=>frameTools.save()}>Lưu thiết kế</button><button disabled={!frameTools.dirty||frameTools.saving} onClick={()=>frameTools.reset()}>Hoàn tác CSS chưa lưu</button></div></>}
       <div className="pt-studio-panel__status" role="status">{notice||'Chỉnh sửa trên bản nháp'}</div>
       <div className="pt-studio-panel__grid"><button disabled={busy} onClick={onPreview}>Xem trước</button><button disabled={busy} onClick={onPublish}>Xuất bản</button></div>
       <button disabled={busy} onClick={onDiscard}>Hủy bản nháp</button>

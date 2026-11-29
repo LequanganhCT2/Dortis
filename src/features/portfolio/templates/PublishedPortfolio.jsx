@@ -18,6 +18,9 @@ import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMo
 import useStudioSession from './useStudioSession.js'
 import PortfolioLoading from '../../../app/PortfolioLoading.jsx'
 import {readPublicMediaCache,writePublicMediaCache,clearPublicMediaCache} from '../v2/publicMediaCache.js'
+import useImageFrameStyles from '../v2/useImageFrameStyles.js'
+import ImageFrameInspector from '../v2/ImageFrameInspector.jsx'
+import {frameForItem} from '../v2/imageFrameModel.js'
 import './template-admin.css'
 
 const BUCKET='dortis-artist-web-drafts'
@@ -61,6 +64,7 @@ function measurePublicElement(element){
  */
 export default function PublishedPortfolio(){
   const id=window.location.pathname.split('/')[2]
+  const frames=useImageFrameStyles(supabase,id)
   const [publication,setPublication]=useState(null)
   const [saveState,setSaveState]=useState('')
   const [saveNotice,setSaveNotice]=useState('')
@@ -354,8 +358,8 @@ export default function PublishedPortfolio(){
   const studio={selection:customSelection,select:selectCustom,clear:clearSelection,patch:patchItem,duplicate:duplicateItem,remove:removeItem,move:moveItem}
   async function enterStudio(){if(await studioSession.open())setEditMode(true)}
   function previewStudio(){clearSelection();setEditMode(false);finishPendingPublicEdits();setReplayKey(v=>v+1)}
-  async function publishStudio(){if(await studioSession.publish()){clearSelection();setEditMode(false);setDeviceOverride(null);setReplayKey(v=>v+1)}}
-  async function discardStudio(){if(await studioSession.discard()){clearSelection();setEditMode(false);setDeviceOverride(null)}}
+  async function publishStudio(){if(frames.dirty&&!(await frames.save()))return;if(await studioSession.publish()){clearSelection();setEditMode(false);setDeviceOverride(null);setReplayKey(v=>v+1)}}
+  async function discardStudio(){if(frames.dirty&&!window.confirm('Bỏ thay đổi CSS chưa lưu?'))return;frames.reset();if(await studioSession.discard()){clearSelection();setEditMode(false);setDeviceOverride(null)}}
   useEffect(()=>{
     if(!studioSession.active||!editMode)return
     const key=e=>{
@@ -400,14 +404,17 @@ export default function PublishedPortfolio(){
     patchItem(sectionId,id,{...rest,...(borderWidth!=null?{border:borderWidth}:{})})
   }
   const editorActive=Boolean(admin&&editMode&&studioSession.active)
+  const frameSection=customItem?.kind==='image'?customSection:view?.sections?.find(s=>s.id===selection?.sectionId)
+  const frameItem=customItem?.kind==='image'?customItem:selection?.layerId?.startsWith('image:')?{id:selection.layerId}:null
+  const selectedFrame=frameSection&&frameItem?frameForItem(content,frameSection,frameItem,device,frames.records):null
   const backdropKey=id+':'+publishedAt
   const waiting=Boolean(publication&&!loading&&readyBackdrop!==backdropKey)
   const onBackdropReady=useCallback(()=>setReadyBackdrop(backdropKey),[backdropKey])
   useEffect(()=>{
-    if(loading||waiting||!publication)return
+    if(loading||waiting||!publication||!frames.ready)return
     const fragment=window.location.hash.slice(1)
     if(fragment){try{document.getElementById(decodeURIComponent(fragment))?.scrollIntoView({behavior:'instant',block:'start'})}catch{}}
-  },[loading,waiting,publishedAt])
+  },[loading,waiting,publishedAt,frames.ready])
   return <div className={'pt-published'+(editorActive?' pt-published--admin-edit':'')+(studioSession.active&&deviceOverride==='mobile'?' pt-studio-mobile-preview':'')}>
     {admin&&publication&&<div className="pt-published__toolbar"
       role="group" aria-label="Chọn chế độ xem hoặc chỉnh sửa portfolio">
@@ -429,10 +436,12 @@ export default function PublishedPortfolio(){
       {saveNotice}
     </div>}
     {error&&<p className="pt-alert" role="alert">{error}</p>}
-    {(loading||waiting)&&<PortfolioLoading stage={waiting?'background':'images'}/>}
-    {!loading&&publication&&<div className="pt-entrance-shell" inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
+    {frames.ready&&<style>{frames.css}</style>}
+    {(loading||waiting||!frames.ready)&&<PortfolioLoading stage={waiting?'background':'images'}/>}
+    {!loading&&publication&&frames.ready&&<div className="pt-entrance-shell" inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
       key={id+':'+publishedAt}
       publishedView={view} template={publishedTemplate} publicPage onBackdropReady={onBackdropReady}
+      frameRecords={frames.records} onFramePatch={editorActive&&frames.writable&&!frames.saving?frames.patch:undefined}
       motionPaused={waiting||editorActive||Boolean(editingText)} studio={editorActive?studio:undefined}
       revealReplayKey={replayKey} forceMotion={replayKey>0}
       instance={{content}} urls={urls}
@@ -453,7 +462,7 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} inspector={customText?(<InlinePortfolioInspector embedded
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} inspector={selectedFrame?<ImageFrameInspector frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={value=>frames.patch(frameSection.id,frameItem.id,device,value)}/>:customText?(<InlinePortfolioInspector embedded
       selection={{sectionId:customSection.id,layerId:customItem.id,...(customMetrics.id===customItem.id?customMetrics:{})}}
       layer={{section:customSection,scene:true,custom:true,kind:customItem.kind,values:{...customValues,borderWidth:customValues.border,motion:studioTextMotion(customValues)}}}
       device={device} onApply={applyCustomText} textValue={customItem.text||''}

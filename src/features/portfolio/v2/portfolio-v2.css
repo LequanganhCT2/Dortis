@@ -57,3 +57,12 @@
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{visibility:visible}
 .dv2-silk-static[data-bitmap=ready] svg{visibility:hidden}
 .dv2-silk-static :is(.pt-silk-stage__light-veil,.pt-flow-stage__softlight){z-index:2}
+
+/* Static crop: one clip, native object fit, no animation or background. */
+.dv2-layer[data-frame-id] [data-dv2-visual]{overflow:hidden;background:transparent}
+.dv2-layer[data-frame-id] img{object-fit:cover;max-width:none;pointer-events:none}
+.dv2-layer[data-frame-crop=true]{cursor:grab}
+.dv2-layer[data-frame-crop=true]:active{cursor:grabbing}
+.dv2-frame-move{position:absolute;top:-15px;left:calc(50% - 13px);width:26px;height:26px;z-index:2;background:#fff;color:#235fc7;border:1px solid #4788ff;cursor:move;touch-action:none}
+.dv2-frame-inspector{display:grid;gap:8px;min-width:0;border:1px solid #9995;padding:10px;background:transparent}
+.dv2-frame-inspector input[type=range]{width:100%}

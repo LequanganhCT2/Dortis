@@ -7,6 +7,7 @@ import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
 import PortfolioBackdrop from './PortfolioBackdrop.jsx'
 import {mediaLoadingPolicy} from './publicMediaCache.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
+import {frameForItem,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import './portfolio-v2.css'
 
 const pct=v=>Number(v||0)+'%'
@@ -32,17 +33,28 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   if(kind==='image'&&!asset?.path&&!editing)return null
   if(!custom&&kind!=='image'&&!text&&!editing)return null
   function select(){if(custom)editor.studio?.select(section.id,key);else if(editor.onPublicSelect)editor.onPublicSelect(section.id,key,ref.current);else editor.onSelectLayer?.(key)}
+  const framed=kind==='image'&&Boolean(editor.publicPage||editor.frameRecords)
+  const frame=framed?frameForItem(content,section,item,device,editor.frameRecords):null
+  const frameEditing=framed&&editing&&Boolean(editor.onFramePatch)
   function start(e,resize=false){
     if(!editing||e.button!==0||textEditing||type.locked||(!resize&&e.detail>1))return
     e.stopPropagation();select()
+    if(framed&&!frameEditing)return
     const box=ref.current.parentElement.getBoundingClientRect()
+    if(frameEditing){
+      const image=ref.current.querySelector('img'),cropBox=ref.current.getBoundingClientRect()
+      const mode=resize===true?'resize':resize==='frame'?'move':frame.locked&&image?.naturalWidth?'pan':'move'
+      drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,mode,frame,cropBox,image:{width:image?.naturalWidth||1,height:image?.naturalHeight||1},next:null}
+      e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();return
+    }
     drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,box,resize,next:null}
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   function move(e){
     const d=drag.current;if(!d||d.id!==e.pointerId)return
     const dx=(e.clientX-d.x)*100/d.box.width,dy=(e.clientY-d.y)*100/d.box.height
-    if(!d.next&&Math.abs(dx)+Math.abs(dy)<.3)return
+    if(!d.next&&Math.abs(dx)+Math.abs(dy)<.15)return
+    if(d.frame){d.next=d.mode==='pan'?panFrame(d.frame,e.clientX-d.x,e.clientY-d.y,d.cropBox,d.image,device):d.mode==='resize'?resizeFrame(d.frame,dx,dy,device):moveFrame(d.frame,dx,dy,device);setPreview(d.next);return}
     d.next=d.resize?{w:Math.max(8,g.w+dx),h:kind==='image'||kind==='shape'?Math.max(3,g.h+dy):g.h}:{x:g.x+dx,y:g.y+dy}
     setPreview(d.next)
   }
@@ -50,20 +62,27 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     const d=drag.current;if(!d||d.id!==e.pointerId)return
     drag.current=null;setPreview(null)
     if(!commit||!d.next)return
+    if(d.frame){editor.onFramePatch?.(section.id,key,device,d.next);return}
     if(custom)editor.studio.patch(section.id,key,autoFrame?{...autoFrame,...d.next}:d.next)
     else if(abs){if(editor.onDirectPatchLayer)editor.onDirectPatchLayer(section.id,key,d.next);else editor.onPatchLayer?.(key,d.next)}
     else {const patch=d.resize?(kind==='image'?{scaleX:d.next.w/base.w,scaleY:d.next.h/base.h}:{widthPct:d.next.w}):{x:(d.next.x-base.x)*100/base.w,y:(d.next.y-base.y)*100/base.h};if(editor.onDirectMoveElement)editor.onDirectMoveElement(section.id,key,{...raw,...patch});else editor.onMoveElement?.(key,{...raw,...patch})}
   }
   function begin(e){if(!editing||kind==='image'||kind==='shape'||type.locked)return;e.stopPropagation();select();if(custom)setInline(true);else if(editor.onDirectStartTextEdit)editor.onDirectStartTextEdit(section.id,key,ref.current);else editor.onEditText?.(key)}
-  const p={...g,...preview},Tag=kind==='title'?'h2':kind==='eyebrow'?'small':'p'
+  const p={...(frame||g),...preview},Tag=kind==='title'?'h2':kind==='eyebrow'?'small':'p'
   // Keep layout coordinates and content only. Saved decorative styles remain in the document.
   const style={left:pct(p.x),top:pct(p.y),width:pct(p.w),height:kind==='image'||kind==='shape'?pct(p.h):undefined,zIndex:p.z??(kind==='image'?3:10),opacity:type.hidden&&editing ? .25 : undefined,...(kind==='shape'?{background:type.fill?type.background:undefined}: {})}
-  return <div ref={ref} className="dv2-layer" data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
-    onClick={editing?select:undefined} onDoubleClick={begin} onPointerDown={start} onPointerMove={move} onPointerUp={e=>finish(e,true)} onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}>
+  if(frame){
+    for(const [cssKey,key] of [['left','x'],['top','y'],['width','w'],['height','h']])style[cssKey]=preview?pct(p[key]):'var(--df-'+key+','+pct(p[key])+')'
+    style.zIndex=g.z??3
+  }
+  const crop=frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
+  return <div ref={ref} className="dv2-layer" data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&frame.locked?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
+    onClick={editing?select:undefined} onDoubleClick={editing?begin:undefined} onPointerDown={editing?start:undefined} onPointerMove={editing?move:undefined} onPointerUp={editing?e=>finish(e,true):undefined} onPointerCancel={editing?e=>finish(e,false):undefined} onLostPointerCapture={editing?e=>finish(e,false):undefined}>
     <div data-dv2-visual="">
-      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async"/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
+      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
-    {active&&editing&&!type.locked&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
+    {active&&frameEditing&&!type.locked&&<button type="button" className="dv2-frame-move" aria-label="Di chuyển khung ảnh" onPointerDown={e=>start(e,'frame')}>✥</button>}
+    {active&&editing&&!type.locked&&(!framed||frameEditing)&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>
 }
 export default function PortfolioV2({publishedView,instance,profile,device='desktop',urls={},motionPaused=false,template,...editor}){
