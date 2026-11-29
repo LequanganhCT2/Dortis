@@ -21,9 +21,9 @@
 }
 .dv2[data-reveal-mode=active] .dv2-page[data-page-exit] > .dv2-layer[data-reveal-order] [data-dv2-text-unit],
 .dv2[data-ambient-paused] .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=description] [data-dv2-text-wave]{
- animation-play-state:paused;
+ animation-play-state:paused!important;
 }
-.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within [data-dv2-text-unit]{animation:none}
+.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within [data-dv2-text-unit]{animation:none!important}
 @media(prefers-reduced-motion:reduce){
  .dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{animation:none!important}
 }
