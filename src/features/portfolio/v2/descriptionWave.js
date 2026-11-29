@@ -1,10 +1,10 @@
 // One bounded scheduler for all text on the active page, including custom
 // descriptions. Sweep contiguous runs so the wave travels across adjacent
 // text instead of jumping between individual letters in different layers.
-export const WAVE_STAGGER=28
-export const WAVE_DURATION=560
+export const WAVE_STAGGER=48
+export const WAVE_DURATION=840
 // Allow the complete slow landing; never cut a live hop at the old limit.
-export const WAVE_BATCH=22
+export const WAVE_BATCH=19
 export const WAVE_RUN=24
 export function waveLoopDelay(count){
  // Do not restart a unit that is still landing, even on very short labels.
@@ -14,7 +14,7 @@ export function gentleWaveKeyframes(peak=1){
  const scale=Number.isFinite(Number(peak))?Math.min(1.028,Math.max(.98,Number(peak))):1
  return [
   {translate:'0 0',scale:'1',offset:0,easing:'cubic-bezier(.2,.65,.35,1)'},
-  {translate:'0 max(-.065em, -2px)',scale:String(scale),offset:.18,easing:'cubic-bezier(.4,0,.3,1)'},
+  {translate:'0 max(-.065em, -2px)',scale:String(scale),offset:.12,easing:'cubic-bezier(.4,0,.3,1)'},
   {translate:'0 0',scale:'1',offset:1}
  ]
 }
