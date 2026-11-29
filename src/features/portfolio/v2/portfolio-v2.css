@@ -16,7 +16,9 @@
 .dv2-layer h2,.dv2-layer p,.dv2-layer small{margin:0;font:inherit;color:inherit;letter-spacing:inherit;overflow-wrap:anywhere;white-space:pre-wrap}
 .dv2-layer [data-dv2-visual]{width:100%;height:100%;border-radius:inherit}
 .dv2-layer img{display:block;width:100%;height:100%;border-radius:inherit}
-.dv2-layer[data-kind=image]{box-shadow:0 12px 30px #0002}
+.dv2-layer[data-kind=image] [data-dv2-visual]{overflow:hidden;background:color-mix(in srgb,var(--dv2-bg) 85%,var(--dv2-paper));contain:paint}
+.dv2-layer[data-kind=image] img{max-width:100%;object-position:center;object-fit:cover}
+.dv2-layer[data-kind=image]:not([data-editable]){pointer-events:none}
 .dv2-layer[data-editable]{touch-action:none;cursor:move}
 .dv2-layer[data-selected]{outline:2px solid #4788ff;outline-offset:3px}
 .dv2-layer textarea{display:block;width:100%;min-height:3em;font:inherit;color:inherit;background:var(--dv2-bg);border:1px solid #4788ff;resize:vertical;touch-action:auto}
@@ -52,3 +54,6 @@
 .dv2[data-style=minimal] .dv2-layer[data-kind=title]{font-size:clamp(40px,5.1cqw,78px);font-weight:800;line-height:1.13;letter-spacing:-.065em}
 .dv2[data-device=mobile] .dv2-layer[data-kind=title]{font-size:clamp(40px,10.5cqw,74px)}
 .dv2[data-palette=ice-blue] .dv2-layer[data-kind=title],.dv2[data-palette=seafoam-white] .dv2-layer[data-kind=title],.dv2[data-palette=silver-white] .dv2-layer[data-kind=title],.dv2[data-palette=navy-white] .dv2-layer[data-kind=title]{letter-spacing:-.055em}
+
+/* Preserve silk geometry; remove independent per-spark animations that repaint the full SVG. */
+.dv2 .pt-silk-stage__spark{animation:none}
