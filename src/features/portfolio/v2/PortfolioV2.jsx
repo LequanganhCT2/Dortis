@@ -12,6 +12,7 @@ import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './image
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
 import {isLayerDeleted} from './layerDeletion.js'
+import {attachPageWheel,attachActivePage,jumpToPage} from './pageNavigation.js'
 import './portfolio-v2.css'
 
 const pct=v=>Number(v||0)+'%'
@@ -115,15 +116,14 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
   const root=useRef(null)
   const sectionKey=sections.map(s=>s.id).join('|')
   const linkedIndex=sections.findIndex(s=>window.location.hash==='#pt-'+s.id)
+  useEffect(()=>root.current?attachActivePage(root.current):undefined,[sectionKey,device])
   useEffect(()=>{
-    const nodes=root.current?.querySelectorAll('.dv2-page')
-    if(!nodes?.length||typeof IntersectionObserver==='undefined')return
-    const ob=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){for(const link of root.current?.querySelectorAll('.dv2-nav a')||[]){if(link.getAttribute('href')==='#'+entry.target.id)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')}}},{rootMargin:'-30% 0px -55% 0px'})
-    nodes.forEach(n=>ob.observe(n));return()=>ob.disconnect()
-  },[sectionKey])
+    if(device!=='desktop'||!editor.publicPage||editor.studioActive||editor.studio||editor.onPublicSelect||!root.current)return
+    return attachPageWheel(root.current)
+  },[device,editor.publicPage,editor.studioActive,Boolean(editor.studio),Boolean(editor.onPublicSelect)])
   return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady}/>
-    <nav className="dv2-nav" aria-label="Các khu vực Portfolio">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={i===0?'location':undefined} onClick={e=>{e.preventDefault();document.getElementById('pt-'+s.id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</nav>
+    <nav className="dv2-nav" aria-label="Các khu vực Portfolio"><div className="dv2-nav-track">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={i===0?'location':undefined} onClick={e=>{e.preventDefault();jumpToPage(root.current,document.getElementById('pt-'+s.id))}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</div></nav>
     {sections.map((s,i)=>{
       const scene=getScene(content,s,device)
       const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)].filter(item=>!isLayerDeleted(content,s.id,item.id))

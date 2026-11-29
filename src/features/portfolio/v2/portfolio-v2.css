@@ -93,3 +93,17 @@
 .dv2-frame-crop-toggle{position:absolute;top:-14px;left:-12px;z-index:4;display:grid;place-items:center;width:28px;height:28px;padding:0;background:#fff;color:#235fc7;border:1px solid #4788ff;border-radius:5px;cursor:pointer;touch-action:manipulation}
 .dv2-frame-crop-toggle[aria-pressed=true]{background:#235fc7;color:#fff}
 .dv2-layer[data-frame-id][data-editable]:not([data-frame-crop]){cursor:move}
+
+/* Restore the original active-tab silk glow, without animated sheen or blur. */
+.dv2-nav{display:block;padding:8px 14px 11px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:none;background:linear-gradient(105deg,var(--dv2-bg),color-mix(in srgb,var(--dv2-bg) 88%,var(--dv2-accent)),var(--dv2-bg));--dv2-nav-light:#f6ca7c;--dv2-nav-tab:#ffdc8f26;--dv2-nav-glow:#ffba623c}
+.dv2[data-theme=light] .dv2-nav{--dv2-nav-light:var(--dv2-ink);--dv2-nav-tab:color-mix(in srgb,var(--dv2-accent) 24%,transparent);--dv2-nav-glow:color-mix(in srgb,var(--dv2-accent) 30%,transparent)}
+.dv2-nav::-webkit-scrollbar{display:none}
+.dv2-nav-track{display:flex;align-items:center;gap:clamp(5px,.85vw,14px);width:max-content;min-width:0;margin-inline:auto;padding:4px}
+.dv2-nav a{position:relative;flex:none;min-height:34px;padding:8px 12px;gap:7px;border:1px solid transparent;border-radius:100px;font-size:clamp(10px,.8vw,13px);font-weight:600;opacity:.75;transition:none}
+.dv2-nav a:hover,.dv2-nav a:focus-visible{opacity:1;background:var(--dv2-nav-tab)}
+.dv2-nav a[aria-current]{opacity:1;color:var(--dv2-ink);background:var(--dv2-nav-tab);border-color:color-mix(in srgb,var(--dv2-nav-light) 60%,transparent);box-shadow:0 0 14px var(--dv2-nav-glow),inset 0 1px #ffffff24}
+.dv2-nav a[aria-current] span{color:var(--dv2-nav-light)}
+.dv2-nav a[aria-current]::after{content:'';position:absolute;left:14px;right:14px;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,var(--dv2-nav-light),transparent);pointer-events:none}
+.dv2-nav::after{content:'';position:sticky;left:0;bottom:0;display:block;width:var(--dv2-nav-progress,0%);height:2px;margin-top:3px;background:linear-gradient(90deg,transparent,var(--dv2-nav-light));box-shadow:0 0 8px var(--dv2-nav-glow);pointer-events:none}
+.dv2[data-device=mobile] .dv2-nav{padding:6px 8px 8px}
+.dv2[data-device=mobile] .dv2-nav a{font-size:10px;padding:7px 9px}
