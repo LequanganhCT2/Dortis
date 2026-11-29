@@ -105,21 +105,45 @@ export default function useStudioSession({supabase,id,admin,publication,publishe
     if(ok&&valid(s)&&s.version!==s.savedVersion&&!busyRef.current)schedule()
     return ok
   }
-  async function publish(){
+  async function optimizedSnapshot(s,records){
+    const {preparePortfolioImages}=await import('../v2/preparePortfolioImages.js')
+    const renderedImages=await preparePortfolioImages({supabase,snapshot:s.working.snapshot,records,profileId:s.profileId,templateId:s.templateId,valid:()=>valid(s),onProgress:(done,total)=>notify('saving','Đang xuất ảnh WebP '+done+'/'+total+'…')})
+    return {...s.working.snapshot,renderedImages}
+  }
+  async function prepareImages(records){
+    const s=session.current
+    if(!s||!valid(s)||busyRef.current)return false
+    lock(true);clearTimer()
+    try{
+      if(saving.current&&!await saving.current)throw Error('Bản nháp chưa được lưu.')
+      const snapshot=await optimizedSnapshot(s,records)
+      if(!valid(s))return false
+      if(JSON.stringify(snapshot.renderedImages)!==JSON.stringify(s.working.snapshot.renderedImages||{}))commit(pair=>({...pair,snapshot}),true)
+      notify('saved','Đã chuẩn bị ảnh WebP · Xuất bản để khách xem ảnh nhẹ.')
+      return true
+    }catch(e){if(valid(s))notify('error','Không tối ưu được ảnh: '+e.message);return false}
+    finally{lock(false);if(valid(s)&&s.version!==s.savedVersion)schedule()}
+  }
+  async function publish(records){
     const s=session.current
     if(!s||!valid(s)||busyRef.current||!window.confirm('Xuất bản bản nháp Studio lên website công khai?'))return false
     lock(true);clearTimer();notify('saving','Đang xuất bản…')
     try{
       if(saving.current&&!await saving.current)throw new Error('Bản nháp chưa được lưu do xung đột phiên bản.')
       if(!valid(s))return false
-      const {snapshot,content}=s.working
+      const {content}=s.working
+      const snapshot=await optimizedSnapshot(s,records||{})
+      if(!valid(s))return false
+      const publicPaths=snapshotImagePaths(snapshot)
+      const publicUrls=await signed(publicPaths)
+      if(!valid(s))return false
       const {data,error}=await supabase.rpc('publish_artist_portfolio',{p_instance_id:id,p_revision:s.revision,
-        p_content:withoutPending(content),p_snapshot:snapshot,p_image_paths:snapshotImagePaths(snapshot)}).single()
+        p_content:withoutPending(content),p_snapshot:snapshot,p_image_paths:publicPaths}).single()
       if(error)throw error
       if(!valid(s))return false
       // The RPC commits the draft and the public snapshot atomically under admin RLS.
       reset(false);setPublication(snapshot)
-      setUrls(previous=>Object.fromEntries(Object.entries(previous).filter(([path])=>snapshotImagePaths(snapshot).includes(path))))
+      setUrls(publicUrls)
       if(data?.updated_at)setPublishedAt(data.updated_at)
       notify('saved','Đã xuất bản website công khai.');return true
     }catch(e){if(valid(s))notify('error','Không xuất bản được: '+e.message);return false}
@@ -162,6 +186,6 @@ export default function useStudioSession({supabase,id,admin,publication,publishe
     }catch(e){if(valid(s))notify('error','Tải ảnh thất bại: '+e.message);return false}
     finally{lock(false);if(valid(s)&&s.version!==s.savedVersion)schedule()}
   }
-  return {active,busy,busyRef,session,version,open,commit,history,flush,publish,discard,upload,
+  return {active,busy,busyRef,session,version,open,commit,history,flush,prepareImages,publish,discard,upload,
     canUndo:Boolean(session.current?.past.length),canRedo:Boolean(session.current?.future.length)}
 }

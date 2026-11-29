@@ -11,6 +11,7 @@ import {defaultFrame,visibleFrame,galleryOverrides,adaptiveMobileGallery} from '
 import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
+import {matchingRender} from './imageRenderModel.js'
 import {isLayerDeleted} from './layerDeletion.js'
 import {attachPageWheel,attachActivePage,jumpToPage} from './pageNavigation.js'
 import './portfolio-v2.css'
@@ -34,7 +35,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   useEffect(()=>{if(!active||!editing){setInline(false);setCropMode(false)}},[active,editing])
   const text=custom?item.text||'':item.text
   const asset=custom?item:item.asset
-  const src=urls[asset?.path]
+  const originalSrc=urls[asset?.path]
   if((raw.hidden||type.hidden)&&!editing)return null
   if(kind==='image'&&!asset?.path&&!editing)return null
   if(!custom&&kind!=='image'&&!text&&!editing)return null
@@ -46,6 +47,9 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   const textEditingCSS=textLayer&&editing&&Boolean(editor.onFramePatch)
   const frame=framed?((record?.kind!=='text'&&record)||defaultImageFrame(g,device)):null
   const frameEditing=framed&&editing&&Boolean(editor.onFramePatch)
+  const rendered=framed&&!editing?matchingRender(editor.renderedImages,section.id,key,device,asset?.path,frame):null
+  const optimizedSrc=rendered&&urls[rendered.path]
+  const src=optimizedSrc||originalSrc
   function start(e,resize=false){
     if(!editing||e.button!==0||e.target.closest('input,textarea,select,label')||textEditing||(!framed&&type.locked)||(!resize&&e.detail>1))return
     e.stopPropagation();select()
@@ -92,7 +96,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   }
   if(device==='mobile')Object.assign(style,mobileLayerStyle(p,kind))
   const textStyle=textDesignStyle(textDesign)
-  const crop=frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
+  const crop=optimizedSrc?{objectFit:'fill',transform:'none'}:frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:p.zoom===1?'none':preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
   return <div ref={ref} className="dv2-layer" data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={editing?begin:undefined} onPointerDown={editing?start:undefined} onPointerMove={editing?move:undefined} onPointerUp={editing?e=>finish(e,true):undefined} onPointerCancel={editing?e=>finish(e,false):undefined} onLostPointerCapture={editing?e=>finish(e,false):undefined}>
     <div data-dv2-visual="">

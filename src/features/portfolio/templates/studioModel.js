@@ -76,7 +76,7 @@ export function studioImagePaths(doc){
     Array.isArray(items)?items.filter(e=>e.kind==='image'&&e.path).map(e=>e.path):[]))]
 }
 export function snapshotImagePaths(snapshot){
-  return [...new Set([...((snapshot?.view?.sections||[]).flatMap(s=>(s.images||[]).map(i=>i?.path).filter(Boolean))),...studioImagePaths(snapshot)])]
+  return [...new Set([...((snapshot?.view?.sections||[]).flatMap(s=>(s.images||[]).map(i=>i?.path).filter(Boolean))),...studioImagePaths(snapshot),...Object.values(snapshot?.renderedImages||{}).flatMap(item=>typeof item?.path==='string'&&item.path?[item.path]:[])])]
 }
 export function safeStudioHref(value){
   try{const u=new URL(value);return ['https:','http:','mailto:','tel:'].includes(u.protocol)?u.href:undefined}catch{return undefined}

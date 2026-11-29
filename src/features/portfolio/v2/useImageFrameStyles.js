@@ -54,15 +54,16 @@ export default function useImageFrameStyles(supabase,id){
  function undo(){if(busy.current||!history.current.past.length)return;const value=history.current.past.pop();history.current.future.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã hoàn tác CSS')}
  function redo(){if(busy.current||!history.current.future.length)return;const value=history.current.future.pop();history.current.past.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã làm lại CSS')}
  function reset(){if(busy.current)return;history.current={past:[],future:[]};latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
- async function save(){
-  if(!dirty||!writable||busy.current)return false
+ async function save(prepare){
+  if(!writable||busy.current)return false
   busy.current=true;setSaving(true);setNotice('Đang lưu CSS…')
   try{
    const value=latest.current,css=frameStylesheet(value)
+   if(prepare&&!(await prepare(value)))throw Error('Chưa xuất được ảnh WebP; thiết kế chưa lưu')
    if(css.length>256000)throw Error('File CSS vượt giới hạn')
    const {error}=await supabase.storage.from(BUCKET).upload(id+'.css',new Blob([css],{type:'text/css'}),{upsert:true,contentType:'text/css',cacheControl:'60'})
    if(error)throw error
-   saved.current=value;setDirty(false);setNotice('Đã lưu CSS thiết kế công khai')
+   saved.current=value;setDirty(false);setNotice('Đã lưu CSS và chuẩn bị ảnh WebP. Xuất bản để dùng ảnh mới.')
    try{sessionStorage.setItem('dortis-frame-version:'+id,String(Date.now()))}catch{}
    return true
   }catch(e){setNotice('Chưa lưu được thiết kế: '+(e.message||'Lỗi Storage'));return false}
