@@ -46,7 +46,8 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   if(previousTarget===index&&Math.abs(target.top-top)<=2)return false
   clearTarget();clearExit()
   if(index===active&&Math.abs(position()-top)<=2){
-   onReveal(index);return false
+   if(previousTarget!=null)scroll(top,'instant')
+   onReveal(index);return previousTarget!=null
   }
   const motionReduced=reducedMotion()
   target={index,top}

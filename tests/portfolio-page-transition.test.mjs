@@ -85,3 +85,10 @@ test('desktop wheel steps without a lock; mobile and editor stay native',()=>{
  assert.match(jsx,/pageWheel:revealEnabled&&device==='desktop'/)
  assert.match(jsx,/navigation.current.navigate\(page\)/)
 })
+
+test('reversing to original page before the first movement cancels old destination',()=>{
+ const h=harness();h.t.activate(0);h.t.navigate(1,700);h.t.navigate(0,0)
+ assert.equal(h.t.destination,null)
+ assert.deepEqual(h.events.filter(e=>e[0]==='scroll'),[['scroll',700,'smooth'],['scroll',0,'instant']])
+ assert.equal(h.timers.size,0)
+})
