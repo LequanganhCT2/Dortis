@@ -21,26 +21,42 @@
 /* Temporarily disable drift across all devices. Keep keyframes for reuse. */
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}
 
-/* SVG trial: keep the original silk paths, gradients and palette. Move
- * just the complete source SVG horizontally with a little overscan.
- * All inner fabric, glitter and filter animations remain disabled by
- * the V2 baseline. The document layout never participates in motion. */
-@keyframes dv2-svg-silk-drift{
- 0%,100%{transform:translate3d(-1.5%,0,0) scaleX(1.05)}
- 50%{transform:translate3d(1.5%,0,0) scaleX(1.05)}
+/* Independent SVG ribbons: keep the entire stage, aura and particles
+ * stationary. Only the three original fabric groups move, with separate
+ * directions and phases. No path morphing or animated filter work. */
+@keyframes dv2-svg-ribbon-flow{
+ 0%,100%{transform:translate3d(0,0,0) scaleX(1)}
+ 30%{transform:translate3d(var(--dv2-silk-x),var(--dv2-silk-y),0) scaleX(1.025)}
+ 70%{transform:translate3d(calc(var(--dv2-silk-x) * -.7),calc(var(--dv2-silk-y) * -.7),0) scaleX(.985)}
 }
-.dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+.dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg > :is(.pt-silk-stage__fabric,.pt-flow-stage__sheet){
+ transform-box:view-box;
  transform-origin:center center;
- animation:dv2-svg-silk-drift 24s ease-in-out infinite!important;
+ animation:dv2-svg-ribbon-flow var(--dv2-silk-period,22s) ease-in-out var(--dv2-silk-phase,0s) infinite!important;
 }
-.dv2-silk-static[data-render=svg][data-motion-device=mobile][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
- animation-duration:34s!important;
+.dv2-silk-static[data-render=svg] :is(.pt-silk-stage__fabric--1,.pt-flow-stage__sheet--1){
+ --dv2-silk-x:28px;--dv2-silk-y:-13px;--dv2-silk-period:22s;--dv2-silk-phase:-3s;
 }
-.dv2[data-ambient-paused] .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+.dv2-silk-static[data-render=svg] :is(.pt-silk-stage__fabric--2,.pt-flow-stage__sheet--2){
+ --dv2-silk-x:-34px;--dv2-silk-y:17px;--dv2-silk-period:29s;--dv2-silk-phase:-14s;
+}
+.dv2-silk-static[data-render=svg] :is(.pt-silk-stage__fabric--3,.pt-flow-stage__sheet--3){
+ --dv2-silk-x:19px;--dv2-silk-y:22px;--dv2-silk-period:26s;--dv2-silk-phase:-9s;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile] :is(.pt-silk-stage__fabric--1,.pt-flow-stage__sheet--1){
+ --dv2-silk-x:10px;--dv2-silk-y:-6px;--dv2-silk-period:30s;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile] :is(.pt-silk-stage__fabric--2,.pt-flow-stage__sheet--2){
+ --dv2-silk-x:-12px;--dv2-silk-y:8px;--dv2-silk-period:39s;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile] :is(.pt-silk-stage__fabric--3,.pt-flow-stage__sheet--3){
+ --dv2-silk-x:8px;--dv2-silk-y:10px;--dv2-silk-period:35s;
+}
+.dv2[data-ambient-paused] .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg > :is(.pt-silk-stage__fabric,.pt-flow-stage__sheet){
  animation-play-state:paused!important;
 }
 @media(prefers-reduced-motion:reduce){
- .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+ .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg > :is(.pt-silk-stage__fabric,.pt-flow-stage__sheet){
   animation:none!important;transform:none;
  }
 }

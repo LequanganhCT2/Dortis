@@ -28,14 +28,28 @@ test('public SVG motion uses the original vector and skips bitmap rasterization'
  assert.match(jsx,/!svgMotion&&<canvas/)
  assert.match(jsx,/<Backdrop palette=\{palette\}/)
 })
-test('live silk moves one SVG node only with bounded transform and slower mobile timing',()=>{
+test('live silk animates independent ribbon groups, not the entire SVG or particles',()=>{
  const css=read('silk-motion.css'),base=read('portfolio-v2.css')
- assert.match(css,/data-render=svg\]\[data-motion=slow\] > :is\(\.pt-silk-stage,\.pt-flow-stage\) > svg/)
- assert.match(css,/dv2-svg-silk-drift 24s ease-in-out infinite!important/)
- assert.match(css,/animation-duration:34s!important/)
+ assert.match(css,/> svg > :is\(\.pt-silk-stage__fabric,\.pt-flow-stage__sheet\)/)
+ assert.match(css,/animation:dv2-svg-ribbon-flow var\(--dv2-silk-period/)
+ assert.doesNotMatch(css,/> svg\s*\{/)
+ assert.doesNotMatch(css,/dv2-svg-silk-drift|__spark|__lightfield|__billow/)
  assert.match(css,/data-ambient-paused/)
  assert.match(css,/animation-play-state:paused!important/)
  assert.match(css,/prefers-reduced-motion:reduce/)
- assert.match(css,/translate3d\(-1.5%,0,0\) scaleX\(1.05\)/)
  assert.match(base,/\.dv2-silk-static > :is\(\.pt-silk-stage,\.pt-flow-stage\) \*\{animation:none!important/)
+})
+test('each original ribbon has distinct direction, period and phase with lighter mobile settings',()=>{
+ const css=read('silk-motion.css')
+ for(const [i,period,mobile] of [[1,22,30],[2,29,39],[3,26,35]]){
+  const selector=new RegExp('fabric--'+i+',\\.pt-flow-stage__sheet--'+i+'\\)\\{([^}]+)\\}','g')
+  const blocks=[...css.matchAll(selector)].map(m=>m[1])
+  assert.equal(blocks.length,2)
+  assert.ok(blocks[0].includes('--dv2-silk-period:'+period+'s'))
+  assert.ok(blocks[1].includes('--dv2-silk-period:'+mobile+'s'))
+  assert.match(blocks[0],/--dv2-silk-phase:-\d+s/)
+  assert.ok(Math.abs(parseInt(blocks[1].match(/--dv2-silk-x:(-?\d+)px/)[1]))<Math.abs(parseInt(blocks[0].match(/--dv2-silk-x:(-?\d+)px/)[1])))
+ }
+ assert.match(css,/--dv2-silk-x:-34px/)
+ assert.match(css,/scaleX\(1\.025\)/)
 })
