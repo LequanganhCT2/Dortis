@@ -14,3 +14,8 @@ test('silk animation moves only the ready bitmap and respects pause and reduced 
  assert.match(read('PortfolioBackdrop.jsx'),/motionPaused sceneHeight/)
  assert.match(read('PortfolioV2.jsx'),/motionPaused=\{motionPaused\|\|Boolean\(editor.studioActive\)\}/)
 })
+
+test('silk remains static while motion is temporarily disabled',()=>{
+ const css=read('silk-motion.css')
+ assert.ok(css.trimEnd().endsWith('.dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}'))
+})

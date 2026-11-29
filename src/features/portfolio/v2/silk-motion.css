@@ -17,3 +17,6 @@
 @media(prefers-reduced-motion:reduce){
  .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}
 }
+
+/* Temporarily disable drift across all devices. Keep keyframes for reuse. */
+.dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}
