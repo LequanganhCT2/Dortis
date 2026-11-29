@@ -90,6 +90,11 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     <div data-dv2-visual="">
       {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{text}</a>:<Tag style={textStyle}>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
+    {active&&editing&&!textEditing&&editor.onDeleteLayer&&(custom||kind==='image'&&asset?.path||kind!=='image'&&Boolean(text))&&<button type="button" className="dv2-layer-delete" aria-label="Xóa layer đang chọn" title="Xóa layer khỏi Portfolio" disabled={editor.layerDeleteBusy}
+      onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
+      onClick={e=>{e.stopPropagation();if(!editor.layerDeleteBusy&&window.confirm('Xóa layer này khỏi Portfolio? Dữ liệu gốc được giữ nguyên.'))editor.onDeleteLayer(section.id,{id:key,kind,custom})}}>
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>
+    </button>}
     {active&&frameEditing&&<button type="button" className="dv2-frame-move" aria-label="Di chuyển khung ảnh" onPointerDown={e=>start(e,'frame')}>✥</button>}
     {active&&editing&&(framed?(frameEditing||!editor.publicPage):!type.locked)&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>

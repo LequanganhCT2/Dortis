@@ -471,6 +471,7 @@ export default function PublishedPortfolio(){
     {!loading&&publication&&frames.ready&&<div className="pt-entrance-shell" inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
       key={id+':'+publishedAt}
       publishedView={view} template={publishedTemplate} publicPage onBackdropReady={onBackdropReady}
+      onDeleteLayer={editorActive?deleteLayer:undefined} layerDeleteBusy={studioSession.busy||frames.saving}
       frameRecords={frames.records} onFramePatch={editorActive&&frames.writable&&!frames.saving?frames.patch:undefined}
       motionPaused={waiting||editorActive||Boolean(editingText)} studio={editorActive?studio:undefined}
       revealReplayKey={replayKey} forceMotion={replayKey>0}
