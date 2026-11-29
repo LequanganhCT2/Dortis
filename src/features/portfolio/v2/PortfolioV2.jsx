@@ -27,6 +27,7 @@ import './text-motion.css'
 import './ambient-motion.css'
 import './description-motion.css'
 import './snowfall.css'
+import './image-frame.css'
 
 const pct=v=>Number(v||0)+'%'
 function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFrame}){

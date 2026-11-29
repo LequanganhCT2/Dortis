@@ -1,0 +1,17 @@
+/* Decorative photo finish on the existing crop wrapper, not on the image
+ * or layer geometry. The border stays fixed when the photo zooms. */
+.dv2 .dv2-layer[data-kind=image] > [data-dv2-visual]:has(> img){
+ position:relative;
+ overflow:hidden;
+ border-radius:clamp(8px,1vw,16px);
+}
+.dv2 .dv2-layer[data-kind=image] > [data-dv2-visual]:has(> img)::before{
+ content:'';
+ position:absolute;
+ inset:0;
+ border:1px solid rgba(158,168,181,.48);
+ border-radius:inherit;
+ box-sizing:border-box;
+ pointer-events:none;
+ z-index:2;
+}
