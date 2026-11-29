@@ -132,6 +132,8 @@ export default function PublishedPortfolio(){
         if(!initial&&loadedVersion===data.published_at&&Date.now()-signedAt<45*60*1000)return
         const imagePaths=Array.isArray(data.image_paths)?[...new Set(data.image_paths)]:[]
         let images=readPublicMediaCache(cache,id,data.published_at,imagePaths)
+        const cacheHit=Boolean(images)
+        if(!initial&&cacheHit&&loadedVersion===data.published_at)return
         if(!images){
           images={}
           if(imagePaths.length){
@@ -146,7 +148,7 @@ export default function PublishedPortfolio(){
         // Mount once the manifest is ready. The browser fetches image bytes
         // progressively; no full-gallery download/decode gate.
         if(active&&sequence===requestSequence&&!studioSession.session.current&&!studioSession.busyRef.current){
-          loadedVersion=data.published_at;signedAt=Date.now()
+          loadedVersion=data.published_at;signedAt=cacheHit?0:Date.now()
           setPublication(data.snapshot)
           setPublishedAt(data.published_at||'')
           setUrls(images)
