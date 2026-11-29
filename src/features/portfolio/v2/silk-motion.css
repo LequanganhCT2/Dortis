@@ -20,3 +20,27 @@
 
 /* Temporarily disable drift across all devices. Keep keyframes for reuse. */
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}
+
+/* SVG trial: keep the original silk paths, gradients and palette. Move
+ * just the complete source SVG horizontally with a little overscan.
+ * All inner fabric, glitter and filter animations remain disabled by
+ * the V2 baseline. The document layout never participates in motion. */
+@keyframes dv2-svg-silk-drift{
+ 0%,100%{transform:translate3d(-1.5%,0,0) scaleX(1.05)}
+ 50%{transform:translate3d(1.5%,0,0) scaleX(1.05)}
+}
+.dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+ transform-origin:center center;
+ animation:dv2-svg-silk-drift 24s ease-in-out infinite!important;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+ animation-duration:34s!important;
+}
+.dv2[data-ambient-paused] .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+ animation-play-state:paused!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg{
+  animation:none!important;transform:none;
+ }
+}

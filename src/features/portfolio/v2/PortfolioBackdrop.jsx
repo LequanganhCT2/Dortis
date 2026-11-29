@@ -4,7 +4,7 @@ import SilkStageBackdrop from '../templates/SilkStageBackdrop.jsx'
 import {rasterizeSilk} from './silkBitmap.js'
 import './silk-motion.css'
 const FLOW=new Set(['ice-blue','seafoam-white','silver-white','navy-white'])
-function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,device='desktop'}){
+function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,device='desktop',svgMotion=false}){
  const root=useRef(null),canvas=useRef(null),ready=useRef(onReady)
  ready.current=onReady
  const [size,setSize]=useState(null),[bitmap,setBitmap]=useState(false)
@@ -30,6 +30,7 @@ function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,
  },[])
  useLayoutEffect(()=>{
   if(!size)return
+  if(svgMotion){setBitmap(false);ready.current?.();return}
   let active=true
   const controller=new AbortController()
   // Keep the old static bitmap visible while preparing its replacement.
@@ -38,11 +39,11 @@ function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,
    if(active){setBitmap(ok);ready.current?.()}
   })
   return()=>{active=false;controller.abort()}
- },[size,palette,layout,direction])
+ },[size,palette,layout,direction,svgMotion])
  const sceneHeight=size?Math.min(isFlow?28000:26000,Math.max(900,Math.round(size.height/Math.max(320,size.width)*1000))):6400
- return <div ref={root} className="dv2-silk-static" data-bitmap={bitmap?'ready':'fallback'} data-motion={motionPaused?'paused':'slow'} data-motion-device={device} aria-hidden="true">
+ return <div ref={root} className="dv2-silk-static" data-render={svgMotion?'svg':'bitmap'} data-bitmap={!svgMotion&&bitmap?'ready':'fallback'} data-motion={motionPaused?'paused':'slow'} data-motion-device={device} aria-hidden="true">
    <Backdrop palette={palette} layout={layout||'diagonal'} direction={direction||'down-right'} motionPaused sceneHeight={sceneHeight}/>
-   <canvas ref={canvas} className="dv2-silk-bitmap"/>
+   {!svgMotion&&<canvas ref={canvas} className="dv2-silk-bitmap"/>}
  </div>
 }
 export default memo(PortfolioBackdrop)
