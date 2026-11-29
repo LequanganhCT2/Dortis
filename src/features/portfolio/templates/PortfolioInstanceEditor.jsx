@@ -461,10 +461,7 @@ export default function PortfolioInstanceEditor({
     {notice&&<p className="pt-note" role="status">{notice}</p>}
     <PortfolioPalettePicker
       heading="Bảng màu Portfolio" value={
-        normalizeTemplateBlueprint(template).visualTheme==='silk-flow'&&
-        !paletteOptionsForTheme('silk-flow').some(p=>p.id===content.colorPalette)?
-          normalizeTemplateBlueprint(template).colorPalette:
-          content.colorPalette||normalizeTemplateBlueprint(template).colorPalette}
+        content.colorPalette||normalizeTemplateBlueprint(template).colorPalette}
       options={paletteOptionsForTheme(normalizeTemplateBlueprint(template).visualTheme)}
       hint="Chọn màu để đổi ngay trên bản xem trước. Lưu thay đổi và cập nhật website để xuất bản."
       disabled={busy}

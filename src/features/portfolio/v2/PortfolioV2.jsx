@@ -1,8 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {getScene,sceneFont,automaticImageGeometry,SCENE_BACKGROUNDS} from '../templates/sectionDesign.js'
 import {studioElements,resolveStudioLayout,isStudioText,safeStudioHref} from '../templates/studioModel.js'
-import {normalizeTextMotion,textMotionFrames} from '../templates/textLayerMotion.js'
-import {FORM_COLOR_PALETTES,SILK_FLOW_COLOR_PALETTES} from '../templates/portfolioPalette.js'
+import {normalizeTextMotion} from '../templates/textLayerMotion.js'
+import {portfolioPalette,visiblePortfolioSections} from './portfolioDomain.js'
+import {resolveArtistPortfolio} from '../templates/resolvedPortfolio.js'
+import usePortfolioMotion from './usePortfolioMotion.js'
 import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
 import './portfolio-v2.css'
 
@@ -21,8 +23,9 @@ function Layer({item,section,device,urls,content,scene,editor,paused}){
   const g=abs?{...base,...raw}:{...base,x:base.x+base.w*(raw.x||0)/100,y:base.y+base.h*(raw.y||0)/100,w:raw.widthPct??base.w*(raw.scaleX||1),h:base.h*(raw.scaleY||1)}
   if(custom)Object.assign(g,type)
   const ref=useRef(null),drag=useRef(null),[preview,setPreview]=useState(null),[inline,setInline]=useState(false)
-  const active=custom?editor.studio?.selection?.sectionId===section.id&&editor.studio?.selection?.id===key:editor.publicSelection?.sectionId===section.id&&editor.publicSelection?.layerId===key
-  const editing=custom?Boolean(editor.studio):Boolean(editor.onPublicSelect)
+  const active=custom?editor.studio?.selection?.sectionId===section.id&&editor.studio?.selection?.id===key:(editor.publicSelection?.sectionId===section.id&&editor.publicSelection?.layerId===key)||(editor.editSectionId===section.id&&editor.selectedLayer===key)
+  const adminPreview=editor.editSectionId===section.id
+  const editing=custom?Boolean(editor.studio):Boolean(editor.onPublicSelect)||adminPreview
   const textEditing=custom?inline&&editing:editor.editingText?.sectionId===section.id&&editor.editingText?.layerId===key
   useEffect(()=>{if(!active||!editing)setInline(false)},[active,editing])
   const text=custom?item.text||'':item.text
@@ -33,22 +36,10 @@ function Layer({item,section,device,urls,content,scene,editor,paused}){
   const value=k=>authored(k)?type[k]:inherited[k]
   const motion=normalizeTextMotion(custom?type.motion||{...inherited.motion,effect:type.effect==='inherit'?inherited.motion?.effect:type.effect==='letters'?'rise':type.effect,duration:type.effect==='inherit'?inherited.motion?.duration:type.duration*1000,delay:type.delay*1000}:type.motion)
   const effect=motion.effect==='auto'?'rise':motion.effect
-  useEffect(()=>{
-    const el=ref.current?.querySelector('[data-dv2-visual]')
-    if(!el||paused||effect==='none'||typeof IntersectionObserver==='undefined'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
-    let animation,seen=false
-    const observer=new IntersectionObserver(([entry])=>{
-      animation?.cancel()
-      if(entry.isIntersecting){seen=true;animation=el.animate?.(textMotionFrames(effect,motion.direction,motion.distance),{duration:motion.duration,delay:motion.delay,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'})}
-      else if(seen&&type.reverse!==false){animation=el.animate?.([...textMotionFrames(effect,motion.direction,motion.distance)].reverse(),{duration:motion.duration,fill:'none'})}
-    },{threshold:0})
-    observer.observe(el)
-    return()=>{observer.disconnect();animation?.cancel()}
-  },[paused,effect,motion.direction,motion.distance,motion.duration,motion.delay,type.reverse,editor.revealReplayKey])
   if((raw.hidden||type.hidden)&&!editing)return null
   if(kind==='image'&&!src&&!editing)return null
   if(!custom&&kind!=='image'&&!text&&!editing)return null
-  function select(){if(custom)editor.studio?.select(section.id,key);else editor.onPublicSelect?.(section.id,key,ref.current)}
+  function select(){if(custom)editor.studio?.select(section.id,key);else if(editor.onPublicSelect)editor.onPublicSelect(section.id,key,ref.current);else editor.onSelectLayer?.(key)}
   function start(e,resize=false){
     if(!editing||e.button!==0||textEditing||type.locked||(!resize&&e.detail>1))return
     e.stopPropagation();select()
@@ -68,28 +59,28 @@ function Layer({item,section,device,urls,content,scene,editor,paused}){
     drag.current=null;setPreview(null)
     if(!commit||!d.next)return
     if(custom)editor.studio.patch(section.id,key,d.next)
-    else if(abs)editor.onDirectPatchLayer?.(section.id,key,d.next)
-    else editor.onDirectMoveElement?.(section.id,key,d.resize?(kind==='image'?{scaleX:d.next.w/base.w,scaleY:d.next.h/base.h}:{widthPct:d.next.w}):{x:(d.next.x-base.x)*100/base.w,y:(d.next.y-base.y)*100/base.h})
+    else if(abs){if(editor.onDirectPatchLayer)editor.onDirectPatchLayer(section.id,key,d.next);else editor.onPatchLayer?.(key,d.next)}
+    else {const patch=d.resize?(kind==='image'?{scaleX:d.next.w/base.w,scaleY:d.next.h/base.h}:{widthPct:d.next.w}):{x:(d.next.x-base.x)*100/base.w,y:(d.next.y-base.y)*100/base.h};if(editor.onDirectMoveElement)editor.onDirectMoveElement(section.id,key,{...raw,...patch});else editor.onMoveElement?.(key,{...raw,...patch})}
   }
-  function begin(e){if(!editing||kind==='image'||kind==='shape'||type.locked)return;e.stopPropagation();select();if(custom)setInline(true);else editor.onDirectStartTextEdit?.(section.id,key,ref.current)}
+  function begin(e){if(!editing||kind==='image'||kind==='shape'||type.locked)return;e.stopPropagation();select();if(custom)setInline(true);else if(editor.onDirectStartTextEdit)editor.onDirectStartTextEdit(section.id,key,ref.current);else editor.onEditText?.(key)}
   const p={...g,...preview},Tag=kind==='title'?'h2':kind==='eyebrow'?'small':'p'
   const font=value('font')
-  const style={left:pct(p.x),top:pct(p.y),width:pct(p.w),height:kind==='image'||kind==='shape'?pct(p.h):undefined,zIndex:p.z??(kind==='image'?3:10),rotate:(raw.rotation||0)+'deg',opacity:(type.hidden?.25:1)*(raw.opacity??100)/100,fontFamily:font?(custom&&authored('font')?font:sceneFont(font)):undefined,fontSize:value('size')!=null?value('size')+'px':undefined,fontWeight:value('weight'),textAlign:value('align'),color:value('color'),letterSpacing:value('spacing')!=null?value('spacing')+'px':undefined,lineHeight:value('lineHeight'),borderRadius:raw.radius,background:custom&&type.fill?type.background:undefined,border:(raw.borderWidth||raw.border)?(raw.borderWidth||raw.border)+'px solid '+(raw.borderColor||'currentColor'):undefined}
+  const style={left:pct(p.x),top:pct(p.y),width:pct(p.w),height:kind==='image'||kind==='shape'?pct(p.h):undefined,zIndex:p.z??(kind==='image'?3:10),rotate:(raw.rotation||0)+'deg',opacity:(type.hidden ? .25 : 1)*(raw.opacity??100)/100,fontFamily:font?(custom&&authored('font')?font:sceneFont(font)):undefined,fontSize:value('size')!=null?value('size')+'px':undefined,fontWeight:value('weight'),textAlign:value('align'),color:value('color'),letterSpacing:value('spacing')!=null?value('spacing')+'px':undefined,lineHeight:value('lineHeight'),borderRadius:raw.radius,background:custom&&type.fill?type.background:undefined,border:(raw.borderWidth||raw.border)?(raw.borderWidth||raw.border)+'px solid '+(raw.borderColor||'currentColor'):undefined}
   return <div ref={ref} className="dv2-layer" data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={begin} onPointerDown={start} onPointerMove={move} onPointerUp={e=>finish(e,true)} onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}>
-    <div data-dv2-visual="">
-      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading="lazy" decoding="async" style={{objectFit:raw.fit||'cover'}}/>:<span>Chưa có ảnh</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
+    <div data-dv2-visual="" data-effect={effect} data-direction={motion.direction} data-duration={motion.duration} data-delay={motion.delay} data-distance={motion.distance} data-reverse={type.reverse!==false}>
+      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.priority?"eager":"lazy"} fetchPriority={item.priority?"high":"auto"} decoding="async" style={{objectFit:raw.fit||'cover'}}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
     {active&&editing&&!type.locked&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>
 }
-export default function PortfolioV2({publishedView:view,instance,device='desktop',urls={},motionPaused=false,template,...editor}){
-  const content=instance?.content||{},order=content.contentBlockOrder||[]
-  const sections=[...(view?.sections||[])].filter(s=>!content.contentBlockHidden?.[s.id]).sort((a,b)=>(order.indexOf(a.id)<0?999:order.indexOf(a.id))-(order.indexOf(b.id)<0?999:order.indexOf(b.id)))
-  const flow=template?.slug==='silk-flow'||view?.visualTheme==='silk-flow'
-  const palettes=flow?SILK_FLOW_COLOR_PALETTES:FORM_COLOR_PALETTES
-  const palette=palettes.find(p=>p.id===view?.colorPalette)||palettes[0]
+export default function PortfolioV2({publishedView,instance,profile,device='desktop',urls={},motionPaused=false,template,...editor}){
+  const view=publishedView||resolveArtistPortfolio(template,instance,profile)
+  const content=instance?.content||{}
+  const sections=visiblePortfolioSections(view,content)
+  const palette=portfolioPalette(view?.colorPalette)
   const root=useRef(null),[active,setActive]=useState('')
+  usePortfolioMotion(root,motionPaused,editor.revealReplayKey)
   const sectionKey=sections.map(s=>s.id).join('|')
   useEffect(()=>{
     const nodes=root.current?.querySelectorAll('.dv2-page')
@@ -97,14 +88,14 @@ export default function PortfolioV2({publishedView:view,instance,device='desktop
     const ob=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)setActive(entry.target.id.slice(3))},{rootMargin:'-30% 0px -55% 0px'})
     nodes.forEach(n=>ob.observe(n));return()=>ob.disconnect()
   },[sectionKey])
-  return <main ref={root} className="dv2" data-device={device} data-theme={flow?'flow':'atelier'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
+  return <main ref={root} className="dv2" data-device={device} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white','black-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <nav className="dv2-nav" aria-label="Các khu vực Portfolio">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={(active||sections[0]?.id)===s.id?'location':undefined} onClick={e=>{e.preventDefault();setActive(s.id);document.getElementById('pt-'+s.id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</nav>
     {sections.map((s,i)=>{
       const scene=getScene(content,s,device)
-      const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)]
+      const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)]
       const links=safeSourceLinks(s.links)
-      return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} style={scene?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
-        <div className="dv2-decoration" aria-hidden="true"/><span className="dv2-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
+      return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} onClickCapture={editor.onSelectSection?()=>editor.onSelectSection(s.id):undefined} style={scene&&scene.background!=='ribbon-luxury'?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
+        <div className="dv2-decoration" aria-hidden="true"/>
         {items.map(item=><Layer key={item.id} {...{item,section:s,device,urls,content,scene,editor}} paused={motionPaused}/>)}
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
