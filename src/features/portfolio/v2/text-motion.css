@@ -1,0 +1,19 @@
+/* Inline text entrance, independent of the section and image effects.
+ * No inline-block boxes, layout shifts, animated font metrics or JS timers. */
+@keyframes dv2-text-unit-enter{
+ from{opacity:0}
+ 55%{opacity:.72}
+ to{opacity:1}
+}
+.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{
+ animation:dv2-text-unit-enter 300ms ease-out calc(var(--dv2-reveal-delay,0ms) + var(--dv2-text-delay,0ms)) backwards;
+}
+.dv2[data-reveal-mode=active] .dv2-page[data-page-exit] [data-dv2-text-unit]{
+ animation-play-state:paused;
+}
+.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer:focus-within [data-dv2-text-unit]{
+ animation:none;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] [data-dv2-text-unit]{animation:none}
+}

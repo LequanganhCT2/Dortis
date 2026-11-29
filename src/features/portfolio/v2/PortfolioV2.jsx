@@ -11,6 +11,7 @@ import {defaultFrame,visibleFrame,galleryOverrides,adaptiveMobileGallery} from '
 import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
+import AnimatedText from './AnimatedText.jsx'
 import {matchingRender} from './imageRenderModel.js'
 import {isLayerDeleted} from './layerDeletion.js'
 import {attachFreeNavigation,jumpToPage} from './pageNavigation.js'
@@ -19,6 +20,7 @@ import {createSectionReveal} from './sectionReveal.js'
 import './portfolio-v2.css'
 import './section-reveal.css'
 import './section-transition.css'
+import './text-motion.css'
 
 const pct=v=>Number(v||0)+'%'
 function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFrame}){
@@ -100,11 +102,14 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   }
   if(device==='mobile')Object.assign(style,mobileLayerStyle(p,kind))
   const textStyle=textDesignStyle(textDesign)
+  const role=layerRole(item,section.id,editor.frameRecords)||'body'
+  const animateText=Boolean(textLayer&&text&&!editing&&editor.publicPage&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
+  const textContent=animateText?<AnimatedText text={text} role={role} font={textDesign?.font} scriptNickname={item.textRole==='eyebrow'&&role==='eyebrow'}/>:text
   const crop=optimizedSrc?{objectFit:'fill',transform:'none'}:frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:p.zoom===1?'none':preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
   return <div ref={ref} className="dv2-layer" data-reveal-role={!editing&&kind!=='shape'&&(kind==='image'?Boolean(src):Boolean(text))?layerRole(item,section.id,editor.frameRecords)||'body':undefined} data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={editing?begin:undefined} onPointerDown={editing?start:undefined} onPointerMove={editing?move:undefined} onPointerUp={editing?e=>finish(e,true):undefined} onPointerCancel={editing?e=>finish(e,false):undefined} onLostPointerCapture={editing?e=>finish(e,false):undefined}>
     <div data-dv2-visual="">
-      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{text}</a>:<Tag style={textStyle}>{text||'＋ Thêm nội dung'}</Tag>}
+      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{textContent}</a>:<Tag style={textStyle}>{textContent||'＋ Thêm nội dung'}</Tag>}
     </div>
     {active&&editing&&!textEditing&&editor.onDeleteLayer&&<button type="button" className="dv2-layer-delete" aria-label="Xóa layer đang chọn" title="Xóa layer khỏi Portfolio" disabled={editor.layerDeleteBusy}
       onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}
