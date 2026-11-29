@@ -27,6 +27,7 @@
 .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img{
  animation:dv2-ambient-photo 9s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
 }
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]{position:relative}
 .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after{
  content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
  background:linear-gradient(105deg,transparent 34%,#fff8e8 50%,transparent 66%);
@@ -39,8 +40,8 @@
 }
 .dv2[data-ambient-paused] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
 .dv2[data-ambient-paused] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after,
-.dv2 > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
-.dv2 > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
+.dv2[data-reveal-mode=active] > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+.dv2[data-reveal-mode=active] > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
  animation-play-state:paused;
 }
 @media(prefers-reduced-motion:reduce){
