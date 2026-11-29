@@ -17,7 +17,7 @@ import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
 import useStudioSession from './useStudioSession.js'
 import PortfolioLoading from '../../../app/PortfolioLoading.jsx'
-import {preloadPortfolioImages} from '../v2/preloadPortfolioImages.js'
+import {readPublicMediaCache,writePublicMediaCache,clearPublicMediaCache} from '../v2/publicMediaCache.js'
 import './template-admin.css'
 
 const BUCKET='dortis-artist-web-drafts'
@@ -76,7 +76,6 @@ export default function PublishedPortfolio(){
   const [urls,setUrls]=useState({})
   const [admin,setAdmin]=useState(null)
   const [loading,setLoading]=useState(true)
-  const [imageProgress,setImageProgress]=useState(null)
   const [readyBackdrop,setReadyBackdrop]=useState('')
   const [error,setError]=useState('')
   const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width: 680px)').matches)
@@ -115,37 +114,44 @@ export default function PublishedPortfolio(){
     let busy=false
     let loadedVersion=null
     let signedAt=0
-    const controller=new AbortController()
+    // The publication is verified on every entry before consulting the tab cache.
+    let cache=null
+    try{cache=window.sessionStorage}catch{}
     async function load(initial=false){
       if(busy)return
       busy=true
       const sequence=++requestSequence
-      if(initial){setLoading(true);setError('');setImageProgress(null)}
+      if(initial){setLoading(true);setError('')}
       try{
         if(!supabase)throw new Error('Chưa cấu hình Supabase.')
         const {data,error:readError}=await supabase.from('artist_portfolio_publications')
           .select('snapshot,image_paths,published_at').eq('instance_id',id).maybeSingle()
         if(readError)throw readError
-        if(!data)throw new Error('Website chưa được xuất bản hoặc đã được gỡ.')
+        if(!data){clearPublicMediaCache(cache,id);throw new Error('Website chưa được xuất bản hoặc đã được gỡ.')}
         // Keep signed URLs stable on ordinary focus/visibility events, so the browser can reuse the warmed image cache.
         if(!initial&&loadedVersion===data.published_at&&Date.now()-signedAt<45*60*1000)return
-        let images={}
-        const imagePaths=Array.isArray(data.image_paths)?data.image_paths:[]
-        if(imagePaths.length){
-          const {data:signed,error:signError}=await supabase.storage.from(BUCKET)
-            .createSignedUrls(imagePaths,3600)
-          if(signError)throw signError
-          images=Object.fromEntries((signed||[]).filter(image=>image.signedUrl)
-            .map(image=>[image.path,image.signedUrl]))
+        const imagePaths=Array.isArray(data.image_paths)?[...new Set(data.image_paths)]:[]
+        let images=readPublicMediaCache(cache,id,data.published_at,imagePaths)
+        if(!images){
+          images={}
+          if(imagePaths.length){
+            const {data:signed,error:signError}=await supabase.storage.from(BUCKET)
+              .createSignedUrls(imagePaths,3600)
+            if(signError)throw signError
+            images=Object.fromEntries((signed||[]).filter(image=>image.signedUrl)
+              .map(image=>[image.path,image.signedUrl]))
+          }
+          writePublicMediaCache(cache,id,data.published_at,imagePaths,images)
         }
-        const result=await preloadPortfolioImages(Object.values(images),{signal:controller.signal,onProgress:initial?progress=>{if(active&&sequence===requestSequence)setImageProgress(progress)}:undefined})
+        // Mount once the manifest is ready. The browser fetches image bytes
+        // progressively; no full-gallery download/decode gate.
         if(active&&sequence===requestSequence&&!studioSession.session.current&&!studioSession.busyRef.current){
           loadedVersion=data.published_at;signedAt=Date.now()
           setPublication(data.snapshot)
           setPublishedAt(data.published_at||'')
           setUrls(images)
-          setError(result.failed||Object.keys(images).length!==new Set(imagePaths).size?
-            'Một số ảnh chưa tải xong hoặc không khả dụng. Portfolio vẫn có thể xem; trình duyệt sẽ thử tải ảnh còn lại.':'')
+          setError(Object.keys(images).length!==imagePaths.length?
+            'Một số ảnh không khả dụng. Portfolio vẫn có thể xem.':'')
         }
       }catch(e){
         if(active&&sequence===requestSequence){
@@ -170,7 +176,6 @@ export default function PublishedPortfolio(){
     document.addEventListener('visibilitychange',refreshOnReturn)
     return ()=>{
       active=false
-      controller.abort()
       requestSequence++
       window.removeEventListener('focus',refreshOnReturn)
       window.removeEventListener('pageshow',refreshOnReturn)
@@ -422,7 +427,7 @@ export default function PublishedPortfolio(){
       {saveNotice}
     </div>}
     {error&&<p className="pt-alert" role="alert">{error}</p>}
-    {(loading||waiting)&&<PortfolioLoading progress={imageProgress} stage={waiting?'background':'images'}/>}
+    {(loading||waiting)&&<PortfolioLoading stage={waiting?'background':'images'}/>}
     {!loading&&publication&&<div className="pt-entrance-shell" inert={waiting?true:undefined} aria-hidden={waiting?true:undefined}><PortfolioTemplateSite
       key={id+':'+publishedAt}
       publishedView={view} template={publishedTemplate} publicPage onBackdropReady={onBackdropReady}

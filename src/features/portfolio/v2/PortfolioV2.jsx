@@ -5,6 +5,7 @@ import {portfolioPalette,visiblePortfolioSections} from './portfolioDomain.js'
 import {resolveArtistPortfolio} from '../templates/resolvedPortfolio.js'
 import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
 import PortfolioBackdrop from './PortfolioBackdrop.jsx'
+import {mediaLoadingPolicy} from './publicMediaCache.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
 import './portfolio-v2.css'
 
@@ -60,7 +61,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   return <div ref={ref} className="dv2-layer" data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={begin} onPointerDown={start} onPointerMove={move} onPointerUp={e=>finish(e,true)} onPointerCancel={e=>finish(e,false)} onLostPointerCapture={e=>finish(e,false)}>
     <div data-dv2-visual="">
-      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading="eager" fetchPriority={item.priority?"high":"auto"} decoding="async"/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
+      {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async"/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)}>{text}</a>:<Tag>{text||'＋ Thêm nội dung'}</Tag>}
     </div>
     {active&&editing&&!type.locked&&<button className="dv2-resize" type="button" aria-label="Đổi kích thước" onPointerDown={e=>start(e,true)}>↘</button>}
   </div>
@@ -72,6 +73,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
   const palette=portfolioPalette(view?.colorPalette)
   const root=useRef(null)
   const sectionKey=sections.map(s=>s.id).join('|')
+  const linkedIndex=sections.findIndex(s=>window.location.hash==='#pt-'+s.id)
   useEffect(()=>{
     const nodes=root.current?.querySelectorAll('.dv2-page')
     if(!nodes?.length||typeof IntersectionObserver==='undefined')return
@@ -87,10 +89,11 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       const photoCount=items.filter(item=>item.kind==='image'?item.path&&!item[device]?.hidden:item.asset?.path).length
       const auto=galleryOverrides(items,device,s.layout==='mosaic'&&!s.body)
       const firstPhoto=items.find(item=>item.kind==='image'?item.path:item.asset?.path)
-      const priorityId=i===0?firstPhoto?.id:undefined
+      const priorityId=i===(linkedIndex>=0?linkedIndex:0)?firstPhoto?.id:undefined
+      const media=mediaLoadingPolicy(i,linkedIndex)
       const links=safeSourceLinks(s.links)
       return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} onClickCapture={editor.onSelectSection?()=>editor.onSelectSection(s.id):undefined} style={scene&&scene.background!=='ribbon-luxury'?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
-        {items.map(item=><Layer key={item.id} {...{section:s,device,urls,content,scene,editor,photoCount}} item={{...item,priority:item.id===priorityId}} autoFrame={auto[item.id]}/>)}
+        {items.map(item=><Layer key={item.id} {...{section:s,device,urls,content,scene,editor,photoCount}} item={{...item,priority:item.id===priorityId,loading:media.loading,fetchPriority:media.priority}} autoFrame={auto[item.id]}/>)}
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
     })}
