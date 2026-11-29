@@ -1,4 +1,4 @@
-/* Portfolio V2: isolated canvas and visual system. No legacy stylesheet imports. */
+/* Portfolio V2: shared layout with the original continuous silk backdrop. */
 .dv2{--dv2-ink:#fff8f0;--dv2-bg:#210c13;--dv2-accent:#740714;--dv2-paper:#efbd64;position:relative;isolation:isolate;background:var(--dv2-bg);color:var(--dv2-ink);font-family:Arial,sans-serif;width:100%;overflow-x:clip}
 .dv2[data-theme=light]{--dv2-bg:var(--dv2-paper);--dv2-ink:#142c42}
 .dv2 *{box-sizing:border-box}
@@ -6,8 +6,7 @@
 .dv2-nav a{color:inherit;display:flex;gap:.6rem;align-items:center;white-space:nowrap;text-decoration:none;font-size:.8rem;opacity:.65;padding:.5rem 0;border-bottom:2px solid transparent}
 .dv2-nav a[aria-current]{opacity:1;border-color:var(--dv2-accent)}
 .dv2-nav a span{font-size:.65rem;letter-spacing:.12em}
-.dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:linear-gradient(130deg,var(--dv2-bg),color-mix(in srgb,var(--dv2-bg) 85%,var(--dv2-accent)));overflow:clip}
-.dv2-decoration{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;background:radial-gradient(ellipse at 80% 20%,color-mix(in srgb,var(--dv2-accent) 28%,transparent),transparent 60%)}
+.dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:transparent;z-index:1;overflow:clip}
 .dv2-index{position:absolute;right:5%;top:5%;font:300 12cqw Georgia,serif;opacity:.09;pointer-events:none}
 .dv2-layer{position:absolute;min-width:0;transform-origin:center;overflow:visible}
 .dv2-layer[data-kind=title]{font-family:Georgia,serif;font-size:5.4cqw;line-height:1.02;font-weight:500;letter-spacing:-.045em}
@@ -23,7 +22,7 @@
 .dv2-resize{position:absolute;bottom:-10px;right:-10px;width:22px;height:22px;border:1px solid #4788ff;background:white;color:#235fc7;cursor:nwse-resize;border-radius:3px;touch-action:none}
 .dv2-links{position:absolute;bottom:2%;left:7%;right:7%;z-index:15;display:flex;flex-wrap:wrap;gap:1rem;font-size:12px}
 .dv2-links a,.dv2-layer a{color:inherit;overflow-wrap:anywhere}
-.dv2-footer{padding:3rem 7%;font:1.5rem Georgia,serif;border-top:1px solid color-mix(in srgb,var(--dv2-ink) 15%,transparent)}
+.dv2-footer{position:relative;z-index:1;padding:3rem 7%;font:1.5rem Georgia,serif;border-top:1px solid color-mix(in srgb,var(--dv2-ink) 15%,transparent)}
 .dv2[data-device=mobile]{max-width:480px;margin:auto}
 .dv2[data-device=mobile] .dv2-page{aspect-ratio:9/19}
 .dv2[data-device=mobile] .dv2-layer[data-kind=title]{font-size:10cqw}
@@ -31,3 +30,16 @@
 .dv2[data-device=mobile] .dv2-layer[data-kind=eyebrow]{font-size:2.7cqw}
 .dv2 a:focus-visible,.dv2 button:focus-visible{outline:2px solid #4788ff;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.dv2 *{scroll-behavior:auto}}
+
+/* Reuse original SVG geometry and its motion classes; only adapt the host.
+   One background per document, not one per section. */
+.dv2 > :is(.pt-silk-stage,.pt-flow-stage){position:absolute;inset:0;z-index:0;width:100%;height:100%;overflow:hidden;pointer-events:none;user-select:none}
+.dv2[data-palette=red-gold]{--dv2-bg:#470007;--dv2-ink:#fff3e8;background:radial-gradient(ellipse at 48% 7%,#de4c1938,transparent 28%),radial-gradient(ellipse at 5% 53%,#bb171638,transparent 39%),radial-gradient(ellipse at 95% 92%,#a5472b41,transparent 33%),linear-gradient(170deg,#470007 0%,#790309 17%,#50020b 46%,#62070e 73%,#2e020b 100%)}
+.dv2[data-palette=red-white]{--dv2-bg:#6b0717;--dv2-ink:#fffafb;background:radial-gradient(ellipse at 75% 15%,#f57c8c6b,transparent 40%),radial-gradient(ellipse at 14% 70%,#c522424f,transparent 45%),linear-gradient(145deg,#53020c,#990e24 45%,#570515)}
+.dv2[data-palette=yellow-white]{--dv2-bg:#fff9e6;--dv2-ink:#332508;background:radial-gradient(ellipse at 76% 13%,#ffdc7399,transparent 38%),radial-gradient(ellipse at 18% 63%,#f8d87f6b,transparent 52%),linear-gradient(145deg,#fffef7,#fce7a4 45%,#fff9e4)}
+.dv2[data-palette=black-white]{--dv2-bg:#101114;--dv2-ink:#fcfcfc;background:radial-gradient(ellipse at 72% 14%,#797b8533,transparent 40%),radial-gradient(ellipse at 16% 75%,#c9ccd322,transparent 43%),linear-gradient(145deg,#060609,#24252a 45%,#08080b)}
+.dv2[data-palette=ice-blue]{--dv2-bg:#f9fcff;--dv2-ink:#234969;background:radial-gradient(ellipse at 94% 10%,#d8f0ffb0,transparent 32%),radial-gradient(ellipse at 4% 49%,#e2f3ffab,transparent 45%),radial-gradient(ellipse at 88% 85%,#d7ecfa9c,transparent 38%),linear-gradient(155deg,#fff 0%,#f5fbff 30%,#fff 69%,#eff8fe 100%)}
+.dv2[data-palette=seafoam-white]{--dv2-bg:#f2fffd;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#f2fffd 45%,#f9ffff 100%)}
+.dv2[data-palette=silver-white]{--dv2-bg:#f3f7fa;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#f3f7fa 45%,#fdfefe 100%)}
+.dv2[data-palette=navy-white]{--dv2-bg:#eef5fb;--dv2-ink:#234969;background:linear-gradient(160deg,#fff 0%,#eef5fb 45%,#f9fcff 100%)}
+@media(max-width:680px){.dv2 > :is(.pt-silk-stage,.pt-flow-stage){opacity:.9}}

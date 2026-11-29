@@ -6,6 +6,7 @@ import {portfolioPalette,visiblePortfolioSections} from './portfolioDomain.js'
 import {resolveArtistPortfolio} from '../templates/resolvedPortfolio.js'
 import usePortfolioMotion from './usePortfolioMotion.js'
 import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
+import PortfolioBackdrop from './PortfolioBackdrop.jsx'
 import './portfolio-v2.css'
 
 function geometry(key,section,device){
@@ -88,14 +89,14 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     const ob=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)setActive(entry.target.id.slice(3))},{rootMargin:'-30% 0px -55% 0px'})
     nodes.forEach(n=>ob.observe(n));return()=>ob.disconnect()
   },[sectionKey])
-  return <main ref={root} className="dv2" data-device={device} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white','black-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
+  return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
+    <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} motionPaused={motionPaused}/>
     <nav className="dv2-nav" aria-label="Các khu vực Portfolio">{sections.map((s,i)=><a key={s.id} href={'#pt-'+s.id} aria-current={(active||sections[0]?.id)===s.id?'location':undefined} onClick={e=>{e.preventDefault();setActive(s.id);document.getElementById('pt-'+s.id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}><span>{String(i+1).padStart(2,'0')}</span>{s.label||s.title}</a>)}</nav>
     {sections.map((s,i)=>{
       const scene=getScene(content,s,device)
       const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)]
       const links=safeSourceLinks(s.links)
       return <section className="dv2-page" key={s.id} id={'pt-'+s.id} aria-label={s.label||s.title} onClickCapture={editor.onSelectSection?()=>editor.onSelectSection(s.id):undefined} style={scene&&scene.background!=='ribbon-luxury'?{background:SCENE_BACKGROUNDS.find(b=>b.id===scene.background)?.css}:undefined}>
-        <div className="dv2-decoration" aria-hidden="true"/>
         {items.map(item=><Layer key={item.id} {...{item,section:s,device,urls,content,scene,editor}} paused={motionPaused}/>)}
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
