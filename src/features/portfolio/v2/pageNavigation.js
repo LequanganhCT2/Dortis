@@ -14,7 +14,7 @@ export function activePageIndex(tops,marker){
  return Math.max(0,hi)
 }
 const pages=root=>Array.from(root.querySelectorAll(':scope > .dv2-page'))
-const offset=root=>(root.querySelector('.dv2-nav')?.getBoundingClientRect().height||0)
+const offset=root=>(root.querySelector('[data-dortis-header]')?.getBoundingClientRect().height||0)
 const limit=()=>Math.max(0,(document.scrollingElement?.scrollHeight||0)-window.innerHeight)
 export function jumpToPage(root,page){
  if(!root||!page)return
@@ -24,7 +24,7 @@ export function jumpToPage(root,page){
 export function attachPageWheel(root){
  let last=-Infinity,handled=false,direction=0
  function wheel(e){
-  if(e.target?.closest?.('input,textarea,select,button,[contenteditable],.dv2-nav,[data-editable]'))return
+  if(e.target?.closest?.('input,textarea,select,button,[contenteditable],[data-dortis-header],[data-editable]'))return
   const sign=wheelDirection(e);if(!sign)return
   const now=performance.now()
   if(now-last>180||sign!==direction)handled=false
@@ -41,27 +41,21 @@ export function attachPageWheel(root){
  root.addEventListener('wheel',wheel,{passive:false})
  return()=>root.removeEventListener('wheel',wheel)
 }
-export function attachActivePage(root){
- const sections=pages(root),nav=root.querySelector('.dv2-nav')
- if(!sections.length||!nav)return ()=>{}
- const links=Array.from(nav.querySelectorAll('a'))
+// The controller publishes only the active index; styling and horizontal
+// scrolling belong entirely to the reusable header.
+export function attachActivePage(root,onActive){
+ const sections=pages(root)
+ if(!sections.length)return ()=>{}
  let frame=0,active=-1
  function update(){
   frame=0
   const marker=offset(root)+10
-  // A binary search uses the actual section edges, including elastic mobile height.
   let lo=0,hi=sections.length-1
   while(lo<=hi){const mid=(lo+hi)>>1;if(sections[mid].getBoundingClientRect().top<=marker)lo=mid+1;else hi=mid-1}
-  const index=Math.max(0,hi)
+  const end=limit()
+  const index=end>0&&window.scrollY>=end-2?sections.length-1:Math.max(0,hi)
   if(index===active)return
-  active=index
-  links.forEach((link,i)=>i===index?link.setAttribute('aria-current','location'):link.removeAttribute('aria-current'))
-  const link=links[index]
-  if(link){
-   const a=link.getBoundingClientRect(),b=nav.getBoundingClientRect()
-   if(a.left<b.left+8||a.right>b.right-8)nav.scrollTo({left:nav.scrollLeft+(a.left+a.right-b.left-b.right)/2,behavior:'instant'})
-  }
-  root.style.setProperty('--dv2-nav-progress',((index+1)/sections.length*100)+'%')
+  active=index;onActive?.(index)
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(update)}
  update()
@@ -69,5 +63,7 @@ export function attachActivePage(root){
  window.addEventListener('resize',schedule,{passive:true})
  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(schedule)
  observer?.observe(root)
+ const header=root.querySelector('[data-dortis-header]')
+ if(header)observer?.observe(header)
  return()=>{window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);observer?.disconnect();if(frame)cancelAnimationFrame(frame)}
 }

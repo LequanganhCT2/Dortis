@@ -3,10 +3,6 @@
 .dv2{--dv2-ink:#fff8f0;--dv2-bg:#210c13;--dv2-accent:#740714;--dv2-paper:#efbd64;position:relative;isolation:isolate;background:var(--dv2-bg);color:var(--dv2-ink);--dv2-display:'Cormorant Garamond',Georgia,serif;--dv2-sans:'Be Vietnam Pro',Arial,sans-serif;font-family:var(--dv2-sans);width:100%;overflow-x:clip}
 .dv2[data-theme=light]{--dv2-bg:var(--dv2-paper);--dv2-ink:#142c42}
 .dv2 *{box-sizing:border-box}
-.dv2-nav{position:sticky;top:0;z-index:100;display:flex;gap:1.5rem;overflow:auto;align-items:center;padding:1rem 5%;background:color-mix(in srgb,var(--dv2-bg) 88%,transparent);border-bottom:1px solid color-mix(in srgb,var(--dv2-ink) 18%,transparent);scrollbar-width:thin}
-.dv2-nav a{color:inherit;display:flex;gap:.6rem;align-items:center;white-space:nowrap;text-decoration:none;font-size:.8rem;opacity:.65;padding:.5rem 0;border-bottom:2px solid transparent}
-.dv2-nav a[aria-current]{opacity:1;border-color:var(--dv2-accent)}
-.dv2-nav a span{font-size:.65rem;letter-spacing:.12em}
 .dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:transparent;z-index:1;overflow:visible}
 .dv2-layer{position:absolute;min-width:0;transform-origin:center;overflow:visible}
 .dv2-layer[data-kind=image]:not([data-editable]){pointer-events:none}
@@ -25,7 +21,7 @@
 .dv2[data-device=mobile] .dv2-page>.dv2-layer{position:relative;grid-area:1/1;align-self:start;justify-self:start;min-width:0;min-height:0}
 .dv2[data-device=mobile] .dv2-page>.dv2-links{position:relative;grid-area:2/1;left:auto;right:auto;bottom:auto;margin:16px 7% 0}
 .dv2[data-device=mobile] .dv2-page>.dv2-layer[data-kind=image] [data-dv2-visual]{height:100%}
-.dv2 a:focus-visible,.dv2 button:focus-visible{outline:2px solid #4788ff;outline-offset:4px}
+.dv2-layer a:focus-visible,.dv2-layer button:focus-visible,.dv2-links a:focus-visible{outline:2px solid #4788ff;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.dv2 *{scroll-behavior:auto}}
 
 /* Reuse original SVG geometry and its motion classes; only adapt the host.
@@ -93,17 +89,3 @@
 .dv2-frame-crop-toggle{position:absolute;top:-14px;left:-12px;z-index:4;display:grid;place-items:center;width:28px;height:28px;padding:0;background:#fff;color:#235fc7;border:1px solid #4788ff;border-radius:5px;cursor:pointer;touch-action:manipulation}
 .dv2-frame-crop-toggle[aria-pressed=true]{background:#235fc7;color:#fff}
 .dv2-layer[data-frame-id][data-editable]:not([data-frame-crop]){cursor:move}
-
-/* Restore the original active-tab silk glow, without animated sheen or blur. */
-.dv2-nav{display:block;padding:8px 14px 11px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:none;background:linear-gradient(105deg,var(--dv2-bg),color-mix(in srgb,var(--dv2-bg) 88%,var(--dv2-accent)),var(--dv2-bg));--dv2-nav-light:#f6ca7c;--dv2-nav-tab:#ffdc8f26;--dv2-nav-glow:#ffba623c}
-.dv2[data-theme=light] .dv2-nav{--dv2-nav-light:var(--dv2-ink);--dv2-nav-tab:color-mix(in srgb,var(--dv2-accent) 24%,transparent);--dv2-nav-glow:color-mix(in srgb,var(--dv2-accent) 30%,transparent)}
-.dv2-nav::-webkit-scrollbar{display:none}
-.dv2-nav-track{display:flex;align-items:center;gap:clamp(5px,.85vw,14px);width:max-content;min-width:0;margin-inline:auto;padding:4px}
-.dv2-nav a{position:relative;flex:none;min-height:34px;padding:8px 12px;gap:7px;border:1px solid transparent;border-radius:100px;font-size:clamp(10px,.8vw,13px);font-weight:600;opacity:.75;transition:none}
-.dv2-nav a:hover,.dv2-nav a:focus-visible{opacity:1;background:var(--dv2-nav-tab)}
-.dv2-nav a[aria-current]{opacity:1;color:var(--dv2-ink);background:var(--dv2-nav-tab);border-color:color-mix(in srgb,var(--dv2-nav-light) 60%,transparent);box-shadow:0 0 14px var(--dv2-nav-glow),inset 0 1px #ffffff24}
-.dv2-nav a[aria-current] span{color:var(--dv2-nav-light)}
-.dv2-nav a[aria-current]::after{content:'';position:absolute;left:14px;right:14px;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,var(--dv2-nav-light),transparent);pointer-events:none}
-.dv2-nav::after{content:'';position:sticky;left:0;bottom:0;display:block;width:var(--dv2-nav-progress,0%);height:2px;margin-top:3px;background:linear-gradient(90deg,transparent,var(--dv2-nav-light));box-shadow:0 0 8px var(--dv2-nav-glow);pointer-events:none}
-.dv2[data-device=mobile] .dv2-nav{padding:6px 8px 8px}
-.dv2[data-device=mobile] .dv2-nav a{font-size:10px;padding:7px 9px}
