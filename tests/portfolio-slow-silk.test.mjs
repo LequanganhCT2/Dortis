@@ -22,7 +22,7 @@ test('bitmap stays static while the live SVG experiment runs',()=>{
 
 test('public SVG motion uses the original vector and skips bitmap rasterization',()=>{
  const jsx=read('PortfolioBackdrop.jsx'),page=read('PortfolioV2.jsx')
- assert.match(page,/svgMotion=\{revealScope\}/)
+ assert.match(page,/svgMotion=\{revealScope&&device==='desktop'\}/)
  assert.match(jsx,/if\(svgMotion\)\{setBitmap\(false\);ready.current\?\.\(\);return\}/)
  assert.match(jsx,/data-render=\{svgMotion\?'svg':'bitmap'\}/)
  assert.match(jsx,/!svgMotion&&<canvas/)
@@ -67,4 +67,14 @@ test('central orb and sparse original SVG stars move with independent bounded tr
  assert.equal(Array.from({length:115},(_,i)=>i).filter(i=>i%12===0).length,10)
  assert.match(css,/data-ambient-paused[^\n]*:is\(\.pt-silk-stage__lightfield,\.pt-silk-stage__spark\)\{\s*animation-play-state:paused!important/)
  assert.match(css,/prefers-reduced-motion:reduce\)\{\s*\.dv2-silk-static\[data-render=svg\]\[data-motion=slow\] :is\(\.pt-silk-stage__lightfield,\.pt-silk-stage__spark\)\{\s*animation:none!important/)
+})
+
+test('mobile uses the pre-rendered static silk while desktop keeps independent SVG animation',()=>{
+ const page=read('PortfolioV2.jsx'),backdrop=read('PortfolioBackdrop.jsx'),css=read('silk-motion.css')
+ assert.match(page,/svgMotion=\{revealScope&&device==='desktop'\}/)
+ assert.match(backdrop,/!svgMotion&&<canvas/)
+ assert.match(backdrop,/rasterizeSilk\(svg,canvas.current,size.width,size.height/)
+ assert.match(backdrop,/Math.abs\(old.height-height\)<=\(device==='mobile'\?8:0\)/)
+ assert.match(css,/\.dv2-silk-static\[data-bitmap=ready\] \.dv2-silk-bitmap\{animation:none;transform:none\}/)
+ assert.match(backdrop,/setBitmap\(previous=>ok\|\|previous\)/)
 })

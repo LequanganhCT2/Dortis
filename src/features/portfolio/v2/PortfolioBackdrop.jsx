@@ -17,7 +17,9 @@ function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,
    if(parent.querySelector('[data-dv2-dragging]'))return
    const width=parent.clientWidth,height=parent.offsetHeight
    if(width<=0||height<=0)return
-   setSize(old=>old?.width===width&&old?.height===height?old:{width,height})
+   // Ignore tiny mobile height oscillations caused by viewport/browser UI.
+   // The existing background stretches over these few pixels without repainting.
+   setSize(old=>old?.width===width&&Math.abs(old.height-height)<=(device==='mobile'?8:0)?old:{width,height})
   }
   measure()
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
@@ -27,7 +29,7 @@ function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,
   function settled(){clearTimeout(timer);timer=setTimeout(measure,250)}
   parent.addEventListener('dv2-layout-commit',settled)
   return()=>{clearTimeout(timer);observer?.disconnect();parent.removeEventListener('dv2-layout-commit',settled)}
- },[])
+ },[device])
  useLayoutEffect(()=>{
   if(!size)return
   if(svgMotion){setBitmap(false);ready.current?.();return}
@@ -36,7 +38,10 @@ function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,
   // Keep the old static bitmap visible while preparing its replacement.
   const svg=root.current?.querySelector('svg')
   rasterizeSilk(svg,canvas.current,size.width,size.height,{signal:controller.signal}).then(ok=>{
-   if(active){setBitmap(ok);ready.current?.()}
+   if(active){
+    // Keep a previously completed bitmap visible if a resize render fails.
+    setBitmap(previous=>ok||previous);ready.current?.()
+   }
   })
   return()=>{active=false;controller.abort()}
  },[size,palette,layout,direction,svgMotion])
