@@ -1,10 +1,15 @@
 // One bounded scheduler for all text on the active page, including custom
-// descriptions. Interleave layers so a long first block cannot starve others.
-export const WAVE_STAGGER=85
+// descriptions. Sweep contiguous runs so the wave travels across adjacent
+// text instead of jumping between individual letters in different layers.
+export const WAVE_STAGGER=28
 export const WAVE_DURATION=560
 // Allow the complete slow landing; never cut a live hop at the old limit.
-export const WAVE_BATCH=8
-export const WAVE_REST=850
+export const WAVE_BATCH=22
+export const WAVE_RUN=24
+export function waveLoopDelay(count){
+ // Do not restart a unit that is still landing, even on very short labels.
+ return Math.max(WAVE_STAGGER,WAVE_DURATION-(count-1)*WAVE_STAGGER+WAVE_STAGGER)
+}
 export function gentleWaveKeyframes(peak=1){
  const scale=Number.isFinite(Number(peak))?Math.min(1.028,Math.max(.98,Number(peak))):1
  return [
@@ -16,7 +21,7 @@ export function gentleWaveKeyframes(peak=1){
 export function interleaveTextUnits(groups){
  const result=[]
  const count=Math.max(0,...groups.map(g=>g.length))
- for(let i=0;i<count;i++)for(const group of groups)if(i<group.length)result.push(group[i])
+ for(let i=0;i<count;i+=WAVE_RUN)for(const group of groups)result.push(...group.slice(i,i+WAVE_RUN))
  return result
 }
 export function collectTextWave(page){
@@ -44,7 +49,7 @@ export function createDescriptionWave({delay,clearDelay,animate,paused}){
   const animation=animate(units[cursor],0)
   if(animation)animations.push(animation)
   cursor++
-  if(cursor>=units.length){cursor=0;schedule(WAVE_DURATION+WAVE_REST)}
+  if(cursor>=units.length){cursor=0;schedule(waveLoopDelay(units.length))}
   else schedule(WAVE_STAGGER)
  }
  function start(next,wait=1800){

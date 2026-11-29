@@ -1,15 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,WAVE_REST,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
+import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,waveLoopDelay,WAVE_RUN,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
 import {textWaveGroups,textWaveVariation} from '../src/features/portfolio/v2/textMotion.js'
-test('all text units are visited in order with 85ms spacing and bounded handles',()=>{
+test('all text units are visited in order with 28ms spacing and bounded handles',()=>{
  let cb=null,ms=0,active=0,peak=0,seen=[]
  const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:id=>{seen.push(id);active++;peak=Math.max(peak,active);return {cancel(){active--}}}})
  w.start(Array.from({length:31},(_,i)=>i),100)
  assert.equal(ms,100)
- for(let i=0;i<31;i++){const run=cb;cb=null;run();assert.equal(ms,i===30?WAVE_DURATION+WAVE_REST:WAVE_STAGGER)}
+ for(let i=0;i<31;i++){const run=cb;cb=null;run();assert.equal(ms,i===30?waveLoopDelay(31):WAVE_STAGGER)}
  assert.deepEqual(seen,Array.from({length:31},(_,i)=>i))
- assert.equal(WAVE_STAGGER,85);assert.ok(peak<=WAVE_BATCH)
+ assert.equal(WAVE_STAGGER,28);assert.ok(peak<=WAVE_BATCH)
  cb();assert.equal(seen.at(-1),0)
  w.stop();assert.equal(active,0);assert.equal(cb,null)
 })
@@ -39,17 +39,17 @@ test('long descriptions wave by word throughout and retain whitespace',()=>{
  assert.equal(restore(g),text)
  assert.deepEqual(units(g).map(p=>p.value),text.match(/\S+/gu))
 })
-test('second and later descriptions participate immediately alongside other text layers',()=>{
+test('text waves travel along contiguous layers without skipping later descriptions',()=>{
  const layer=(order,words)=>({getAttribute:()=>String(order),querySelectorAll:()=>words})
  const title=layer(0,['T','i']),body=layer(2,['a','b','c','d']),body2=layer(3,['x','y']),body3=layer(4,['z'])
  const page={querySelectorAll:selector=>{assert.match(selector,/data-text-id/);assert.doesNotMatch(selector,/data-ambient-role/);return [body2,body3,body,title]}}
- assert.deepEqual(collectTextWave(page).units,['T','a','x','z','i','b','y','c','d'])
+ assert.deepEqual(collectTextWave(page).units,['T','i','a','b','c','d','x','y','z'])
 })
 
 test('gentle wave rises quickly and settles slowly without overshoot or early cancellation',()=>{
  const frames=gentleWaveKeyframes()
  assert.equal(WAVE_DURATION,560)
- assert.equal(WAVE_STAGGER,85)
+ assert.equal(WAVE_STAGGER,28)
  assert.equal(frames[0].translate,'0 0')
  assert.equal(frames[1].translate,'0 max(-.065em, -2px)')
  assert.equal(frames[1].offset,.18)
@@ -82,4 +82,18 @@ test('small scale changes share the existing hop timing and return to neutral',(
  assert.equal(gentleWaveKeyframes(99)[1].scale,'1.028')
  assert.equal(gentleWaveKeyframes(-99)[1].scale,'0.98')
  assert.equal(gentleWaveKeyframes('bad')[1].scale,'1')
+})
+
+test('long text sweeps in adjacent runs and does not starve additional descriptions',()=>{
+ const layer=(order,words)=>({getAttribute:()=>String(order),querySelectorAll:()=>words})
+ const first=Array.from({length:WAVE_RUN+4},(_,i)=>'a'+i)
+ const second=['b0','b1']
+ const page={querySelectorAll:()=>[layer(0,first),layer(1,second)]}
+ assert.deepEqual(collectTextWave(page).units,[...first.slice(0,WAVE_RUN),...second,...first.slice(WAVE_RUN)])
+})
+test('new letters start while previous letters are still moving and long loops have no pause',()=>{
+ assert.ok(WAVE_STAGGER<WAVE_DURATION*.1)
+ assert.equal(waveLoopDelay(100),WAVE_STAGGER)
+ assert.ok(waveLoopDelay(1)>WAVE_DURATION)
+ assert.ok((WAVE_BATCH-1)*WAVE_STAGGER>=WAVE_DURATION)
 })
