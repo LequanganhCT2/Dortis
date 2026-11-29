@@ -1,3 +1,4 @@
+import {layerRole,ROLE_LABELS} from './textRoles.js'
 import {studioElements} from '../templates/studioModel.js'
 import {frameKey,textDesignForItem,frameForItem,normalizeFrame,pageAspect} from './imageFrameModel.js'
 import {TEXT_FONTS,normalizeTextDesign,textFontCss} from './textDesign.js'
@@ -23,18 +24,11 @@ export function removeBaseImage(pair,sectionId,index){
 }
 
 // Format painter: semantic types are distinct; neither text nor asset data is copied.
-export function formatGroup(item){
- if(!item)return null
- const kind=item.kind||(/^image:\d+$/.test(item.id)?'image':item.id)
- if(kind==='image')return 'image'
- if(kind==='title')return 'title'
- if(kind==='body'||kind==='text')return 'body'
- if(kind==='eyebrow')return 'eyebrow'
- if(kind==='button')return 'button'
- if(String(kind).startsWith('note:'))return 'note'
- return null
+export function formatGroup(item,section,records={}){
+ const role=layerRole(item,section,records)
+ return role==='shape'?null:role
 }
-export const FORMAT_LABELS={image:'ảnh',title:'tiêu đề',body:'nội dung',eyebrow:'nhãn phụ',button:'nút',note:'chữ trang trí'}
+export const FORMAT_LABELS={image:'ảnh',...Object.fromEntries(Object.entries(ROLE_LABELS).map(([id,label])=>[id,label.toLowerCase()]))}
 const fields=['size','font','weight','align','lineHeight','spacing','color']
 export function copyTextFormat(target,source){
  return normalizeTextDesign({...target,...Object.fromEntries(fields.map(key=>[key,source[key]]))})
@@ -53,13 +47,13 @@ function candidates(publication,section,device){
 }
 export function formatUpdates({publication,content,records,selected,source,device,scope='section',bothDevices=false}){
  if(!selected||!source||!['section','portfolio'].includes(scope)||!['desktop','mobile'].includes(device))return []
- const group=formatGroup(selected.item)
+ const group=formatGroup(selected.item,selected.section.id,records)
  if(!group)return []
  const updates=[]
  const sections=(publication?.view?.sections||[]).filter(s=>scope==='portfolio'||s.id===selected.section.id)
  for(const section of sections)for(const targetDevice of bothDevices?['desktop','mobile']:[device]){
   for(const item of candidates(publication,section,targetDevice)){
-   if(formatGroup(item)!==group||!frameKey(section.id,item.id,targetDevice))continue
+   if(formatGroup(item,section.id,records)!==group||!frameKey(section.id,item.id,targetDevice))continue
    if(section.id===selected.section.id&&item.id===selected.id&&targetDevice===device)continue
    const target=group==='image'?frameForItem(content,section,item,targetDevice,records):textDesignForItem(content,section,item,targetDevice,records)
    const value=group==='image'?copyImageFormat(target,source,device,targetDevice):copyTextFormat(target,source)

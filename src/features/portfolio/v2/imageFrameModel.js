@@ -1,3 +1,4 @@
+import {roleKey,roleRule,parseRoleRule,validTextRole} from './textRoles.js'
 import {normalizeTextDesign,textDesignRule,parseTextDesignRule} from './textDesign.js'
 import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
 import {getScene} from '../templates/sectionDesign.js'
@@ -59,6 +60,7 @@ export function frameStylesheet(records){
  const lines=['/* DORTIS IMAGE FRAMES v1 */']
  for(const key of Object.keys(records).sort()){
   const [device,section,id]=key.split('/')
+  if(device==='role'){if(roleKey(section,id)===key&&records[key]?.kind==='role'&&validTextRole(records[key].role))lines.push(roleRule(section,id,records[key].role));continue}
   if(frameKey(section,id,device)!==key)continue
   if(records[key]?.kind==='text'){lines.push(textDesignRule(device,section,id,records[key]));continue}
   const f=normalizeFrame(records[key],device)
@@ -74,6 +76,7 @@ export function parseFrameStylesheet(css){
  if(lines.shift()!=='/* DORTIS IMAGE FRAMES v1 */')throw Error('Sai định dạng CSS')
  const out={}
  for(const line of lines){
+  const role=parseRoleRule(line);if(role){out[role.key]=role.value;continue}
   const text=parseTextDesignRule(line);if(text){out[text.key]=text.value;continue}
   const m=line.match(/^\.dv2\[data-device="(desktop|mobile)"\] \[data-frame-section="([a-zA-Z0-9:_-]{1,128})"\]\[data-frame-id="([a-zA-Z0-9:_-]{1,128})"\]\{(.*)\}$/)
   if(!m)throw Error('Quy tắc CSS không hợp lệ')

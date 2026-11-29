@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {roleKey,validTextRole} from './textRoles.js'
 import {normalizeTextDesign} from './textDesign.js'
 import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from './imageFrameModel.js'
 const BUCKET='dortis-portfolio-styles'
@@ -42,6 +43,14 @@ export default function useImageFrameStyles(supabase,id){
   latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu');return true
  }
  function patch(section,layer,device,value){return patchMany([{section,layer,device,value}])}
+ function setRole(section,layer,role){
+  const key=roleKey(section,layer)
+  if(!writable||busy.current||!key||!validTextRole(role))return false
+  if(latest.current[key]?.role===role)return true
+  const next={...latest.current,[key]:{kind:'role',role}}
+  history.current={past:[...history.current.past.slice(-39),latest.current],future:[]}
+  latest.current=next;setRecords(next);setDirty(true);setNotice('Đã phân loại chữ · CSS chưa lưu');return true
+ }
  function undo(){if(busy.current||!history.current.past.length)return;const value=history.current.past.pop();history.current.future.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã hoàn tác CSS')}
  function redo(){if(busy.current||!history.current.future.length)return;const value=history.current.future.pop();history.current.past.push(latest.current);latest.current=value;setRecords(value);setDirty(frameStylesheet(value)!==frameStylesheet(saved.current));setNotice('Đã làm lại CSS')}
  function reset(){if(busy.current)return;history.current={past:[],future:[]};latest.current=saved.current;setRecords(saved.current);setDirty(false);setNotice('Đã khôi phục thiết kế đã lưu')}
@@ -60,5 +69,5 @@ export default function useImageFrameStyles(supabase,id){
   finally{busy.current=false;setSaving(false)}
  }
  const css=useMemo(()=>frameStylesheet(records),[records])
- return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,patchMany,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
+ return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,patchMany,setRole,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
 }

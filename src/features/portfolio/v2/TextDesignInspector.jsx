@@ -1,11 +1,13 @@
 import React,{useState} from 'react'
+import {TEXT_ROLES} from './textRoles.js'
 import FormatPainter from './FormatPainter.jsx'
 import {TEXT_FONTS,normalizeTextDesign} from './textDesign.js'
-export default function TextDesignInspector({design,content,onContent,onChange,disabled,actualSize,actualColor,formatLabel,onApplyFormat}){
+export default function TextDesignInspector({design,content,onContent,onChange,disabled,actualSize,actualColor,formatLabel,onApplyFormat,role,onRoleChange}){
  const [tab,setTab]=useState('text')
  const patch=p=>onChange(normalizeTextDesign({...design,...p}))
  const num=(label,key,min,max,step=1,fallback=0)=><label>{label}<input type="number" min={min} max={max} step={step} value={design[key]||fallback} onChange={e=>{if(e.target.value!=='')patch({[key]:Number(e.target.value)})}}/></label>
  return <div className="ds-inspector">
+  <label className="ds-role-field">Loại chữ<select disabled={disabled} value={role||'body'} onChange={e=>onRoleChange?.(e.target.value)}>{TEXT_ROLES.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><small>Sao chép định dạng chỉ áp dụng cho cùng loại chữ.</small></label>
   <div className="ds-segment" role="group" aria-label="Công cụ chữ">{[['text','Nội dung'],['type','Kiểu chữ'],['layout','Bố cục']].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
   {tab==='text'?<><label>Nội dung<textarea rows={5} value={content||''} onChange={e=>onContent(e.target.value)}/></label><small>Nhấp đúp vào chữ trên trang để sửa trực tiếp. Nội dung lưu theo bản nháp.</small></>:<fieldset className="ds-fields" disabled={disabled}>
    {tab==='type'?<>

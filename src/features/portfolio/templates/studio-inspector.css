@@ -69,3 +69,5 @@
 .ds-format-painter legend{padding:0 5px;font-weight:650;color:#c9dfff;font-size:12px}
 .ds-panel .ds-format-painter button{background:#28466c;border-color:#486d9e;text-align:left}
 .ds-panel .ds-format-painter button:hover:not(:disabled){background:#335781}
+
+.ds-layer-role-edit{grid-column:1/-1}.ds-role-field{border:1px solid #48658b;background:#202d3e;padding:8px;border-radius:7px}
