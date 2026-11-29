@@ -63,7 +63,9 @@ test('gentle wave rises quickly and settles slowly without overshoot or early ca
 test('micro stagger is deterministic and subdued for long descriptions',()=>{
  const title=Array.from({length:14},(_,i)=>textWaveVariation(i,'title'))
  const body=Array.from({length:14},(_,i)=>textWaveVariation(i,'body'))
- assert.deepEqual(title.slice(0,7),title.slice(7))
+ assert.deepEqual(title.slice(0,7).map(v=>v.offset),title.slice(7).map(v=>v.offset))
+ assert.deepEqual(title.slice(0,11).map(v=>v.peak),title.slice(3).map(v=>v.peak))
+ assert.deepEqual(title,Array.from({length:14},(_,i)=>textWaveVariation(i,'title')))
  assert.ok(title.some(v=>v.offset<0)&&title.some(v=>v.offset>0))
  assert.ok(title.some(v=>v.peak<1)&&title.some(v=>v.peak>1))
  assert.ok(title.every(v=>Math.abs(v.offset)<=.04&&v.peak>=.98&&v.peak<=1.028))
