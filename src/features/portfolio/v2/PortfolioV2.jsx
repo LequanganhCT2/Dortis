@@ -13,7 +13,7 @@ import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
 import {matchingRender} from './imageRenderModel.js'
 import {isLayerDeleted} from './layerDeletion.js'
-import {attachPageWheel,attachActivePage,jumpToPage} from './pageNavigation.js'
+import {attachFreeNavigation,jumpToPage} from './pageNavigation.js'
 import SectionHeader from '../../../shared/ui/section-header/SectionHeader.jsx'
 import {createSectionReveal} from './sectionReveal.js'
 import './portfolio-v2.css'
@@ -121,28 +121,26 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
   const content=instance?.content||{}
   const sections=visiblePortfolioSections(view,content)
   const palette=portfolioPalette(view?.colorPalette)
-  const root=useRef(null),header=useRef(null)
+  const root=useRef(null),header=useRef(null),navigation=useRef(null)
   const sectionKey=sections.map(s=>s.id).join('|')
   const linkedIndex=sections.findIndex(s=>window.location.hash==='#pt-'+s.id)
   const revealEnabled=Boolean(editor.publicPage&&!motionPaused&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
   useLayoutEffect(()=>{
     if(!root.current)return
     const reveal=createSectionReveal(root.current)
-    const detach=attachActivePage(root.current,index=>{
-      header.current?.setActiveIndex(index)
-      reveal.activate(index,revealEnabled)
+    const controller=attachFreeNavigation(root.current,{
+      enabled:revealEnabled,
+      onActive:index=>header.current?.setActiveIndex(index),
+      onReveal:index=>reveal.activate(index,revealEnabled)
     })
-    return()=>{detach();reveal.clear()}
+    navigation.current=controller
+    return()=>{navigation.current=null;controller.dispose();reveal.clear()}
   },[sectionKey,device,revealEnabled])
-  useEffect(()=>{
-    if(device!=='desktop'||!editor.publicPage||editor.studioActive||editor.studio||editor.onPublicSelect||!root.current)return
-    return attachPageWheel(root.current)
-  },[device,editor.publicPage,editor.studioActive,Boolean(editor.studio),Boolean(editor.onPublicSelect)])
   return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device}/>
     <SectionHeader ref={header} palette={palette.id} compact={device==='mobile'} initialIndex={Math.max(0,linkedIndex)}
       ariaLabel="Các khu vực Portfolio" items={sections.map(s=>({id:s.id,href:'#pt-'+s.id,label:s.label||s.title||s.id}))}
-      onNavigate={(item,event)=>{event.preventDefault();jumpToPage(root.current,document.getElementById('pt-'+item.id))}}/>
+      onNavigate={(item,event)=>{event.preventDefault();const page=document.getElementById('pt-'+item.id);if(navigation.current)navigation.current.navigate(page);else jumpToPage(root.current,page)}}/>
 
     {sections.map((s,i)=>{
       const scene=getScene(content,s,device)

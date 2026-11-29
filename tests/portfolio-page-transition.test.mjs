@@ -1,48 +1,60 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createPageTransition,EXIT_MS} from '../src/features/portfolio/v2/pageTransition.js'
+import {createPageTransition,EXIT_MS,HEADER_TIMEOUT_MS} from '../src/features/portfolio/v2/pageTransition.js'
 import {sectionIndexAt} from '../src/features/portfolio/v2/pageNavigation.js'
 function node(){const attrs=new Map();return {attrs,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)}}
 function harness(reduced=false){
- const root=node(),from=node(),to=node(),events=[],timers=new Map(),frames=new Map()
- let y=0,clock=0,id=0
- const t=createPageTransition(root,{scroll:(top,behavior)=>{events.push([top,behavior]);if(behavior==='instant')y=top},position:()=>y,now:()=>clock,requestFrame:fn=>{frames.set(++id,fn);return id},cancelFrame:key=>frames.delete(key),delay:(fn,ms)=>{assert.equal(ms,EXIT_MS);timers.set(++id,fn);return id},clearDelay:key=>timers.delete(key),notify:()=>events.push('arrived'),reducedMotion:()=>reduced})
- function flush(map){const list=[...map.values()];map.clear();list.forEach(fn=>fn())}
- return {root,from,to,t,events,timers,frames,exit:()=>flush(timers),frame:(next,time=0)=>{y=next;clock+=time;flush(frames)}}
+ const pages=Array.from({length:6},node),events=[],timers=new Map()
+ let y=0,id=0
+ const t=createPageTransition({pages:()=>pages,scroll:(top,behavior)=>events.push(['scroll',top,behavior]),position:()=>y,delay:(fn,ms)=>{timers.set(++id,{fn,ms});return id},clearDelay:key=>timers.delete(key),reducedMotion:()=>reduced,onActive:i=>events.push(['active',i]),onReveal:i=>events.push(['reveal',i])})
+ return {pages,events,t,timers,setY:v=>{y=v},flush:ms=>{for(const [id,v] of [...timers])if(v.ms===ms){timers.delete(id);v.fn()}}}
 }
-test('exit runs before native scroll, arrival releases only when target reached',()=>{
- const h=harness(),{t,root,from,to,events}=h
- assert.ok(t.start({from,to,top:800,direction:1}))
- assert.equal(from.attrs.get('data-page-exit'),'down')
- assert.ok(to.attrs.has('data-page-pending'));assert.ok(root.attrs.has('data-page-transition'))
- assert.deepEqual(events,[])
- assert.equal(t.start({from,to,top:1600,direction:1}),false)
- h.exit();assert.deepEqual(events,[[800,'smooth']])
- h.frame(400);assert.ok(t.busy);assert.ok(to.attrs.has('data-page-pending'))
- h.frame(799);assert.equal(t.busy,false);assert.deepEqual(events,[[800,'smooth'],'arrived'])
- assert.equal(root.attrs.size+from.attrs.size+to.attrs.size,0)
+test('native scroll may skip any number of sections with no timer gate',()=>{
+ const h=harness(),{t,pages,events}=h
+ t.activate(0);t.activate(3);t.activate(5)
+ assert.deepEqual(events,[['reveal',0],['active',0],['reveal',3],['active',3],['reveal',5],['active',5]])
+ assert.equal(pages[0].attrs.size,0)
+ assert.equal(pages[3].attrs.get('data-page-exit'),'down')
+ t.activate(1);assert.equal(pages[3].attrs.size,0)
+ assert.equal(pages[5].attrs.get('data-page-exit'),'up')
+ h.flush(EXIT_MS);assert.ok(pages.every(p=>p.attrs.size===0))
 })
-test('reverse exit, cancellation and reduced motion do not leave content hidden',()=>{
- const h=harness()
- h.t.start({from:h.from,to:h.to,top:800,direction:-1})
- assert.equal(h.from.attrs.get('data-page-exit'),'up')
- h.exit();h.frame(300);h.t.cancel()
- assert.deepEqual(h.events,[[800,'smooth'],[300,'instant'],'arrived'])
- assert.equal(h.root.attrs.size+h.from.attrs.size+h.to.attrs.size,0)
- const a=harness(true);a.t.start({from:a.from,to:a.to,top:800,direction:1})
- assert.deepEqual(a.events,[[800,'instant'],'arrived']);assert.equal(a.t.busy,false)
+test('header scroll starts immediately and latest destination replaces prior one',()=>{
+ const h=harness(),{t,pages,events}=h
+ t.activate(0);t.navigate(4,2800)
+ assert.deepEqual(events.slice(-2),[['reveal',-1],['scroll',2800,'smooth']])
+ t.activate(2);assert.deepEqual(events.at(-1),['active',2])
+ t.navigate(5,3500);assert.deepEqual(events.at(-1),['scroll',3500,'smooth'])
+ t.activate(3);t.activate(5)
+ assert.deepEqual(events.slice(-2),[['reveal',5],['active',5]])
+ assert.ok(pages.every(p=>p.attrs.size===0));assert.equal(h.timers.size,0)
+})
+test('wheel interruption and timeout recover current section without waiting',()=>{
+ const h=harness(),{t,events}=h
+ t.activate(0);t.navigate(4,2800);t.activate(1);h.setY(840);t.interrupt()
+ assert.deepEqual(events.slice(-2),[['scroll',840,'instant'],['reveal',1]])
+ t.activate(3);assert.deepEqual(events.slice(-2),[['reveal',3],['active',3]])
+ t.navigate(5,3500);h.flush(HEADER_TIMEOUT_MS)
+ assert.deepEqual(events.at(-1),['reveal',3])
+ assert.ok(h.pages.every(p=>p.attrs.size===0))
+})
+test('reduced motion navigates instantly without exit animation',()=>{
+ const h=harness(true);h.t.activate(0);h.t.navigate(4,2800);h.t.activate(4)
+ assert.deepEqual(h.events,[['reveal',0],['active',0],['scroll',2800,'instant'],['reveal',4],['active',4]])
+ assert.ok(h.pages.every(p=>p.attrs.size===0))
 })
 test('footer and short sections resolve the same active index as navigation',()=>{
  assert.equal(sectionIndexAt([0,700,1400],710,1700),1)
  assert.equal(sectionIndexAt([0,700,1400],1300,1300),2)
 })
-test('reveal is gated throughout exit and scroll and separate from backdrop',()=>{
+test('native wheel remains passive and header uses same section controller',()=>{
  const read=p=>readFileSync(new URL('../src/features/portfolio/v2/'+p,import.meta.url),'utf8')
- const css=read('section-transition.css'),nav=read('pageNavigation.js')
- assert.match(css,/260ms/)
- assert.match(css,/scale\(\.86\)/)
- assert.match(nav,/if\(root.hasAttribute\('data-page-transition'\)\)return/)
- assert.doesNotMatch(css,/\.dv2-silk|\.dv2-nav|filter:|will-change/)
- assert.match(read('PortfolioV2.jsx'),/import '\.\/section-transition.css'/)
+ const css=read('section-transition.css'),nav=read('pageNavigation.js'),jsx=read('PortfolioV2.jsx')
+ assert.match(css,/260ms/);assert.match(css,/scale\(\.86\)/)
+ assert.match(nav,/addEventListener\('wheel',interrupt,\{passive:true\}\)/)
+ assert.doesNotMatch(nav,/preventDefault\(|passive:false|data-page-transition|attachPageWheel/)
+ assert.doesNotMatch(css,/data-page-pending|\.dv2-silk|\.dv2-nav|filter:|will-change/)
+ assert.match(jsx,/navigation.current.navigate\(page\)/)
+ assert.match(jsx,/import '\.\/section-transition.css'/)
 })
