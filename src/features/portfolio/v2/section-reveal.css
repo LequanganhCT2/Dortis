@@ -1,0 +1,23 @@
+/* Section-only entrance. Never animate the page, photo crop, or background.
+ * Normal rendering is the fallback: no content is hidden before activation. */
+@keyframes dv2-block-enter{
+ from{opacity:0;transform:translateY(12px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@keyframes dv2-photo-enter{
+ from{opacity:0}
+ to{opacity:1}
+}
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
+ animation:dv2-block-enter 420ms cubic-bezier(.22,.61,.36,1) var(--dv2-reveal-delay,0ms) backwards;
+}
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-kind=image] > [data-dv2-visual]{
+ animation-name:dv2-photo-enter;
+}
+/* Keyboard focus never waits for decorative animation. */
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within > [data-dv2-visual]{
+ animation:none;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{animation:none}
+}
