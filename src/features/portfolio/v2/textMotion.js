@@ -55,3 +55,14 @@ export function textWaveGroups(text,role,font='default',scriptNickname=false){
  flush()
  return groups
 }
+
+// Deterministic micro-variation, not random on render. Descriptions are
+// deliberately quieter than titles. Only the animated unit changes scale.
+const baselinePattern=[0,-.032,.026,-.018,.04,-.038,.015]
+export function textWaveVariation(index,role){
+ const heading=role==='title'||role==='eyebrow'||subtitleNumber(role)>0
+ const rank=Math.max(0,Math.floor(index))
+ const offset=baselinePattern[rank%baselinePattern.length]*(heading?1:.55)
+ const peak=heading?(rank%3===1?.98:1.028):(rank%3===1?.988:1.016)
+ return {offset:Number(offset.toFixed(4)),peak}
+}

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,WAVE_REST,collectTextWave,gentleWaveKeyframes} from '../src/features/portfolio/v2/descriptionWave.js'
-import {textWaveGroups} from '../src/features/portfolio/v2/textMotion.js'
+import {textWaveGroups,textWaveVariation} from '../src/features/portfolio/v2/textMotion.js'
 test('all text units are visited in order with 85ms spacing and bounded handles',()=>{
  let cb=null,ms=0,active=0,peak=0,seen=[]
  const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:id=>{seen.push(id);active++;peak=Math.max(peak,active);return {cancel(){active--}}}})
@@ -58,4 +58,26 @@ test('gentle wave rises quickly and settles slowly without overshoot or early ca
  assert.ok(frames[1].offset*WAVE_DURATION<110)
  assert.ok((1-frames[1].offset)*WAVE_DURATION>450)
  assert.ok(WAVE_BATCH*WAVE_STAGGER>WAVE_DURATION)
+})
+
+test('micro stagger is deterministic and subdued for long descriptions',()=>{
+ const title=Array.from({length:14},(_,i)=>textWaveVariation(i,'title'))
+ const body=Array.from({length:14},(_,i)=>textWaveVariation(i,'body'))
+ assert.deepEqual(title.slice(0,7),title.slice(7))
+ assert.ok(title.some(v=>v.offset<0)&&title.some(v=>v.offset>0))
+ assert.ok(title.some(v=>v.peak<1)&&title.some(v=>v.peak>1))
+ assert.ok(title.every(v=>Math.abs(v.offset)<=.04&&v.peak>=.98&&v.peak<=1.028))
+ assert.ok(body.every(v=>Math.abs(v.offset)<=.022&&v.peak>=.988&&v.peak<=1.016))
+})
+test('small scale changes share the existing hop timing and return to neutral',()=>{
+ for(const peak of [.98,1.028,.988,1.016]){
+  const frames=gentleWaveKeyframes(peak)
+  assert.equal(frames[0].scale,'1')
+  assert.equal(frames[1].scale,String(peak))
+  assert.equal(frames[2].scale,'1')
+  assert.equal(frames[1].offset,.18)
+ }
+ assert.equal(gentleWaveKeyframes(99)[1].scale,'1.028')
+ assert.equal(gentleWaveKeyframes(-99)[1].scale,'0.98')
+ assert.equal(gentleWaveKeyframes('bad')[1].scale,'1')
 })

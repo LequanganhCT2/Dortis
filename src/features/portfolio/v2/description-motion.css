@@ -11,3 +11,14 @@
 @media(prefers-reduced-motion:reduce){
  .dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{animation:none!important}
 }
+
+/* A subtle fixed baseline stagger. It does not change line height, glyph
+ * spacing, or saved geometry. WAAPI owns the independent translate/scale
+ * properties on only the currently hopping units. */
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-text-id][data-reveal-order] [data-dv2-text-wave]{
+ transform:translateY(clamp(-1.5px,var(--dv2-rest-offset,0em),1.5px));
+ transform-origin:center center;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-text-id][data-reveal-order] [data-dv2-text-wave]{transform:none}
+}

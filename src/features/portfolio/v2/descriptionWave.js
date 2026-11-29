@@ -5,11 +5,12 @@ export const WAVE_DURATION=560
 // Allow the complete slow landing; never cut a live hop at the old limit.
 export const WAVE_BATCH=8
 export const WAVE_REST=850
-export function gentleWaveKeyframes(){
+export function gentleWaveKeyframes(peak=1){
+ const scale=Number.isFinite(Number(peak))?Math.min(1.028,Math.max(.98,Number(peak))):1
  return [
-  {translate:'0 0',offset:0,easing:'cubic-bezier(.2,.65,.35,1)'},
-  {translate:'0 max(-.065em, -2px)',offset:.18,easing:'cubic-bezier(.4,0,.3,1)'},
-  {translate:'0 0',offset:1}
+  {translate:'0 0',scale:'1',offset:0,easing:'cubic-bezier(.2,.65,.35,1)'},
+  {translate:'0 max(-.065em, -2px)',scale:String(scale),offset:.18,easing:'cubic-bezier(.4,0,.3,1)'},
+  {translate:'0 0',scale:'1',offset:1}
  ]
 }
 export function interleaveTextUnits(groups){
@@ -60,7 +61,7 @@ export function attachDescriptionWave(root,doc){
   paused:()=>doc.hidden||reduced(),
   animate:node=>{
    if(!node.animate||!node.isConnected||node.closest?.('a:focus'))return null
-   return node.animate(gentleWaveKeyframes(),{duration:WAVE_DURATION,easing:'linear',fill:'none'})
+   return node.animate(gentleWaveKeyframes(node.dataset.dv2WavePeak),{duration:WAVE_DURATION,easing:'linear',fill:'none'})
   }
  })
  let page=null
