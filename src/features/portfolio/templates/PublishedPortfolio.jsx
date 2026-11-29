@@ -11,6 +11,7 @@ import {removeSceneNote} from './sectionDesign.js'
 import {setSlotImage} from './model.js'
 import {manageContentBlock,addStudioSection,newStudioElement,patchStudioElement,replaceStudioElements,studioElements,resolveStudioLayout,isStudioText} from './studioModel.js'
 import StudioPanel from './StudioPanel'
+import {layerRows} from '../v2/layerListModel.js'
 import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
@@ -291,6 +292,22 @@ export default function PublishedPortfolio(){
     const item=newStudioElement(kind,crypto.randomUUID(),image?{path:image.path,alt:image.alt||''}:{text:getPublishedText(publication,sectionId,device,key)||section[key]||''})
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),item]))))selectCustom(sectionId,item.id)
   }
+  function layerVisibility(sectionId,row){
+    if(row.custom)patchItem(sectionId,row.id,{hidden:!row.hidden})
+    else applyPublicEdit(sectionId,row.id,'position',{hidden:!row.hidden})
+  }
+  function layerOrder(sectionId,ids){
+    const section=publication?.view?.sections?.find(s=>s.id===sectionId)
+    if(!section||!Array.isArray(ids)||ids.length>99)return
+    const rows=layerRows(publication,section,device).filter(r=>!r.empty)
+    if(ids.length!==rows.length||new Set(ids).size!==ids.length||ids.some(id=>!rows.some(r=>r.id===id)))return
+    const byId=new Map(rows.map(r=>[r.id,r]))
+    const apply=doc=>ids.reduce((next,id,index)=>{
+      const row=byId.get(id),patch={z:ids.length-index}
+      return row.custom?patchStudioElement(next,sectionId,id,device,patch):patchPublishedElement(next,sectionId,device,id,'position',patch,section)
+    },doc)
+    studioSession.commit(pair=>both(pair,apply))
+  }
   function patchItem(sectionId,id,patch,internal=false){
     studioSession.commit(pair=>both(pair,doc=>patchStudioElement(doc,sectionId,id,device,patch)),internal)
   }
@@ -465,6 +482,6 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
   </div>
 }

@@ -19,6 +19,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   const abs=custom||Boolean(scene),base=defaultFrame(key,section,device,photoCount)
   let g=abs?{...base,...raw}:{...base,x:base.x+base.w*(raw.x||0)/100,y:base.y+base.h*(raw.y||0)/100,w:raw.widthPct??base.w*(raw.scaleX||1),h:base.h*(raw.scaleY||1)}
   if(custom)Object.assign(g,type)
+  else if(Number.isFinite(raw.z))g.z=raw.z
   if(!abs)g=visibleFrame(g,base)
   if(autoFrame)g={...g,...autoFrame}
   const ref=useRef(null),drag=useRef(null),[preview,setPreview]=useState(null),[inline,setInline]=useState(false)
@@ -77,7 +78,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   function begin(e){if(!editing||kind==='image'||kind==='shape'||type.locked)return;e.stopPropagation();select();if(custom)setInline(true);else if(editor.onDirectStartTextEdit)editor.onDirectStartTextEdit(section.id,key,ref.current);else editor.onEditText?.(key)}
   const p={...(frame||textDesign||g),...preview},Tag=kind==='title'?'h2':kind==='eyebrow'?'small':'p'
   // Keep layout coordinates and content only. Saved decorative styles remain in the document.
-  const style={left:pct(p.x),top:pct(p.y),width:pct(p.w),height:kind==='image'||kind==='shape'?pct(p.h):undefined,zIndex:g.z??(kind==='image'?3:10),opacity:type.hidden&&editing ? .25 : undefined,...(kind==='shape'?{background:type.fill?type.background:undefined}: {})}
+  const style={left:pct(p.x),top:pct(p.y),width:pct(p.w),height:kind==='image'||kind==='shape'?pct(p.h):undefined,zIndex:g.z??(kind==='image'?3:10),opacity:(raw.hidden||type.hidden)&&editing ? .25 : undefined,...(kind==='shape'?{background:type.fill?type.background:undefined}: {})}
   if(frame){
     for(const [cssKey,key] of [['left','x'],['top','y'],['width','w'],['height','h']])style[cssKey]=preview?pct(p[key]):'var(--df-'+key+','+pct(p[key])+')'
     style.zIndex=g.z??3
