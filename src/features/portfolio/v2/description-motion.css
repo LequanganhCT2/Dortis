@@ -1,9 +1,9 @@
-/* All description words participate, but the scheduler animates at most
- * six units at once. Transform-only hops do not animate layout offsets. */
-.dv2-layer:is([data-reveal-role=body],[data-reveal-role=note]) [data-dv2-text-wave]{
+/* Every text layer participates; only five animation handles at once.
+ * Transform-only hops do not animate layout offsets. */
+.dv2-layer[data-text-id] [data-dv2-text-wave]{
  display:inline-block;vertical-align:baseline;max-width:100%;overflow-wrap:anywhere;
 }
-.dv2-layer:is([data-reveal-role=body],[data-reveal-role=note]) [data-dv2-motion-word]{white-space:nowrap}
+.dv2-layer[data-text-id] [data-dv2-motion-word]{white-space:nowrap}
 .dv2[data-reveal-mode=active] .dv2-page[data-page-exit] > .dv2-layer[data-reveal-order] [data-dv2-text-unit],
 .dv2[data-ambient-paused] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{
  animation-play-state:paused!important;

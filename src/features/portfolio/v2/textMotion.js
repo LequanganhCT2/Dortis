@@ -34,3 +34,24 @@ export function textMotionParts(text,role,font='default',scriptNickname=false){
  flush()
  return result
 }
+
+// Wave granularity is independent of the existing entrance timing.
+// Every heading uses complete graphemes, and long descriptions use words.
+export function textWaveGroups(text,role,font='default',scriptNickname=false){
+ if(typeof text!=='string'||!text)return []
+ const heading=role==='title'||role==='eyebrow'||subtitleNumber(role)>0
+ const shortDescription=(role==='body'||role==='note')&&text.length<=120&&!scriptFonts.has(font)&&!scriptNickname
+ const byLetter=Boolean(segmenter&&(heading||shortDescription))
+ const groups=[]
+ let word=[]
+ const flush=()=>{if(word.length){groups.push({units:word,keepTogether:word.map(p=>p.value).join('').length<=24});word=[]}}
+ for(const part of textMotionParts(text,role,font,scriptNickname)){
+  for(const token of part.value.match(/\S+|\s+/gu)||[]){
+   if(/^\s+$/u.test(token)){flush();groups.push({space:token});continue}
+   const units=byLetter?Array.from(segmenter.segment(token),p=>p.segment):[token]
+   for(const value of units)word.push({value,delay:part.delay??0})
+  }
+ }
+ flush()
+ return groups
+}

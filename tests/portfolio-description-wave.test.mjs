@@ -1,20 +1,47 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createDescriptionWave,WAVE_BATCH} from '../src/features/portfolio/v2/descriptionWave.js'
-test('wave covers whole description and all later lines before repeating',()=>{
- let cb=null,active=0,peak=0,seen=[]
- const w=createDescriptionWave({delay:f=>{cb=f;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:id=>{seen.push(id);active++;peak=Math.max(peak,active);return {cancel(){active--}}}})
+import {createDescriptionWave,WAVE_BATCH,WAVE_STAGGER,WAVE_DURATION,WAVE_REST,collectTextWave} from '../src/features/portfolio/v2/descriptionWave.js'
+import {textWaveGroups} from '../src/features/portfolio/v2/textMotion.js'
+test('all text units are visited in order with 85ms spacing and bounded handles',()=>{
+ let cb=null,ms=0,active=0,peak=0,seen=[]
+ const w=createDescriptionWave({delay:(f,d)=>{cb=f;ms=d;return 1},clearDelay:()=>{cb=null},paused:()=>false,animate:id=>{seen.push(id);active++;peak=Math.max(peak,active);return {cancel(){active--}}}})
  w.start(Array.from({length:31},(_,i)=>i),100)
- for(let i=0;i<6;i++){const run=cb;cb=null;run()}
+ assert.equal(ms,100)
+ for(let i=0;i<31;i++){const run=cb;cb=null;run();assert.equal(ms,i===30?WAVE_DURATION+WAVE_REST:WAVE_STAGGER)}
  assert.deepEqual(seen,Array.from({length:31},(_,i)=>i))
- assert.ok(peak<=WAVE_BATCH)
+ assert.equal(WAVE_STAGGER,85);assert.ok(peak<=WAVE_BATCH)
+ cb();assert.equal(seen.at(-1),0)
  w.stop();assert.equal(active,0);assert.equal(cb,null)
 })
 test('new page cancels old wave; paused tab never creates new animations',()=>{
  let cb=null,paused=false,seen=[]
  const w=createDescriptionWave({delay:f=>{cb=f;return 1},clearDelay:()=>{cb=null},paused:()=>paused,animate:id=>{seen.push(id);return {cancel(){}}}})
  w.start([1,2,3]);cb()
- w.start([8,9]);paused=true;cb();assert.deepEqual(seen,[1,2,3])
- paused=false;cb();assert.deepEqual(seen,[1,2,3,8,9])
+ w.start([8,9]);paused=true;cb();assert.deepEqual(seen,[1])
+ paused=false;cb();cb();assert.deepEqual(seen,[1,8,9])
  w.stop();assert.equal(cb,null)
+})
+const units=groups=>groups.flatMap(g=>g.units||[])
+const restore=groups=>groups.map(g=>g.space??g.units.map(p=>p.value).join('')).join('')
+test('title, nickname and numbered subtitles wave by grapheme even with script fonts',()=>{
+ const text='Đỏ Vie\u0323\u0302t 🇻🇳\nNhật'
+ for(const role of ['title','eyebrow','subtitle2']){
+  const g=textWaveGroups(text,role,'dancing',true)
+  assert.equal(restore(g),text)
+  assert.ok(units(g).some(p=>p.value==='e\u0323\u0302'))
+  assert.ok(units(g).some(p=>p.value==='🇻🇳'))
+  assert.ok(units(g).some(p=>p.value==='Đ'))
+ }
+})
+test('long descriptions wave by word throughout and retain whitespace',()=>{
+ const text=('Một đoạn mô tả dài dành cho nghệ sĩ.  \n').repeat(20)
+ const g=textWaveGroups(text,'body')
+ assert.equal(restore(g),text)
+ assert.deepEqual(units(g).map(p=>p.value),text.match(/\S+/gu))
+})
+test('second and later descriptions participate immediately alongside other text layers',()=>{
+ const layer=(order,words)=>({getAttribute:()=>String(order),querySelectorAll:()=>words})
+ const title=layer(0,['T','i']),body=layer(2,['a','b','c','d']),body2=layer(3,['x','y']),body3=layer(4,['z'])
+ const page={querySelectorAll:selector=>{assert.match(selector,/data-text-id/);assert.doesNotMatch(selector,/data-ambient-role/);return [body2,body3,body,title]}}
+ assert.deepEqual(collectTextWave(page).units,['T','a','x','z','i','b','y','c','d'])
 })

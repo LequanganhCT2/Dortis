@@ -1,49 +1,58 @@
-// A single scheduler per active page. Only one small batch can animate
-// at once; every text unit is visited before repeating the wave.
-export const WAVE_BATCH=6
-export const WAVE_DURATION=440
-export const WAVE_STAGGER=38
-export const WAVE_STEP=WAVE_DURATION+(WAVE_BATCH-1)*WAVE_STAGGER+24
-export function waveBatches(units,size=WAVE_BATCH){
+// One bounded scheduler for all text on the active page, including custom
+// descriptions. Interleave layers so a long first block cannot starve others.
+export const WAVE_STAGGER=85
+export const WAVE_DURATION=340
+export const WAVE_BATCH=5
+export const WAVE_REST=850
+export function interleaveTextUnits(groups){
  const result=[]
- for(let i=0;i<units.length;i+=size)result.push(units.slice(i,i+size))
+ const count=Math.max(0,...groups.map(g=>g.length))
+ for(let i=0;i<count;i++)for(const group of groups)if(i<group.length)result.push(group[i])
  return result
 }
+export function collectTextWave(page){
+ const layers=Array.from(page.querySelectorAll(':scope > .dv2-layer[data-text-id][data-reveal-order]'))
+  .sort((a,b)=>Number(a.getAttribute('data-reveal-order'))-Number(b.getAttribute('data-reveal-order')))
+ return {layers,units:interleaveTextUnits(layers.map(node=>Array.from(node.querySelectorAll('[data-dv2-text-wave]'))))}
+}
 export function createDescriptionWave({delay,clearDelay,animate,paused}){
- let timer=null,animations=[],units=[],cursor=0,initial=0
- function cancelBatch(){
+ let timer=null,animations=[],units=[],cursor=0
+ function cancelAll(){
   for(const animation of animations)animation?.cancel()
   animations=[]
  }
  function stop(){
   if(timer!==null)clearDelay(timer)
-  timer=null;cancelBatch();units=[];cursor=0;initial=0
+  timer=null;cancelAll();units=[];cursor=0
  }
  function schedule(ms){timer=delay(tick,ms)}
  function tick(){
-  timer=null;cancelBatch()
+  timer=null
   if(!units.length)return
-  if(paused()){schedule(500);return}
-  const batch=units.slice(cursor,cursor+WAVE_BATCH)
-  animations=batch.map((node,i)=>animate(node,i*WAVE_STAGGER)).filter(Boolean)
-  cursor+=batch.length
-  if(cursor>=units.length){cursor=0;schedule(WAVE_STEP+1500)}
-  else schedule(WAVE_STEP)
+  if(paused()){cancelAll();schedule(500);return}
+  animations=animations.filter(a=>a.playState!=='finished'&&a.playState!=='idle')
+  while(animations.length>=WAVE_BATCH)animations.shift()?.cancel()
+  const animation=animate(units[cursor],0)
+  if(animation)animations.push(animation)
+  cursor++
+  if(cursor>=units.length){cursor=0;schedule(WAVE_DURATION+WAVE_REST)}
+  else schedule(WAVE_STAGGER)
  }
  function start(next,wait=1800){
-  stop();units=Array.from(next);initial=wait
-  if(units.length)schedule(initial)
+  stop();units=Array.from(next)
+  if(units.length)schedule(wait)
  }
  return {start,stop}
 }
 export function attachDescriptionWave(root,doc){
- const reduced=()=>doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true
+ const media=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const reduced=()=>media?.matches===true
  const wave=createDescriptionWave({
   delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
   paused:()=>doc.hidden||reduced(),
-  animate:(node,delay)=>{
-   if(!node.animate)return null
-   return node.animate([{translate:'0 0',offset:0},{translate:'0 -.13em',offset:.42},{translate:'0 0',offset:1}],{duration:WAVE_DURATION,delay,easing:'ease-in-out',fill:'none'})
+  animate:node=>{
+   if(!node.animate||!node.isConnected||node.closest?.('a:focus'))return null
+   return node.animate([{translate:'0 0',offset:0},{translate:'0 -.16em',offset:.43},{translate:'0 0',offset:1}],{duration:WAVE_DURATION,easing:'cubic-bezier(.3,.7,.3,1)',fill:'none'})
   }
  })
  let page=null
@@ -51,17 +60,17 @@ export function attachDescriptionWave(root,doc){
   const next=enabled?root.querySelectorAll(':scope > .dv2-page')[index]||null:null
   if(next===page)return
   page=next;wave.stop()
-  if(!page||reduced())return
-  const layers=Array.from(page.querySelectorAll(':scope > .dv2-layer:is([data-reveal-role=body],[data-reveal-role=note])'))
-  const units=layers.flatMap(node=>Array.from(node.querySelectorAll('[data-dv2-text-wave]')))
+  if(!page||reduced()||doc.hidden)return
+  const {layers,units}=collectTextWave(page)
   const wait=Math.max(0,...layers.map(node=>parseFloat(node.style.getPropertyValue('--dv2-reveal-delay'))||0))+1250
   wave.start(units,wait)
  }
  function onVisibility(){
-  if(doc.hidden){wave.stop();return}
+  if(doc.hidden||reduced()){wave.stop();return}
   const current=page;page=null
   if(current)activate(Array.from(root.querySelectorAll(':scope > .dv2-page')).indexOf(current),true)
  }
  doc.addEventListener('visibilitychange',onVisibility)
- return {activate,dispose(){wave.stop();doc.removeEventListener('visibilitychange',onVisibility)}}
+ media?.addEventListener?.('change',onVisibility)
+ return {activate,dispose(){wave.stop();doc.removeEventListener('visibilitychange',onVisibility);media?.removeEventListener?.('change',onVisibility)}}
 }
