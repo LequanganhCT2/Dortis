@@ -21,9 +21,9 @@
 /* Temporarily disable drift across all devices. Keep keyframes for reuse. */
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{animation:none;transform:none}
 
-/* Independent SVG ribbons: keep the entire stage, aura and particles
- * stationary. Only the three original fabric groups move, with separate
- * directions and phases. No path morphing or animated filter work. */
+/* Independent SVG ribbons: keep the overall stage fixed. Three fabric
+ * groups move with separate directions and phases. Aura and selected stars
+ * have their own restrained motion below. No path or filter animation. */
 @keyframes dv2-svg-ribbon-flow{
  0%,100%{transform:translate3d(0,0,0) scaleX(1)}
  30%{transform:translate3d(var(--dv2-silk-x),var(--dv2-silk-y),0) scaleX(1.025)}
@@ -57,6 +57,47 @@
 }
 @media(prefers-reduced-motion:reduce){
  .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg > :is(.pt-silk-stage__fabric,.pt-flow-stage__sheet){
+  animation:none!important;transform:none;
+ }
+}
+
+/* The existing central orb and a sparse subset of the original stars move
+ * independently. Leave most of the 115 sparks static to limit SVG repaint. */
+@keyframes dv2-svg-orb-breathe{
+ 0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.88}
+ 35%{transform:translate3d(8px,-10px,0) scale(1.035);opacity:1}
+ 72%{transform:translate3d(-6px,5px,0) scale(.985);opacity:.82}
+}
+@keyframes dv2-svg-star-drift{
+ 0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.48}
+ 32%{transform:translate3d(var(--dv2-star-x,5px),-7px,0) scale(1.15);opacity:1}
+ 68%{transform:translate3d(calc(var(--dv2-star-x,5px) * -.6),4px,0) scale(.92);opacity:.35}
+}
+.dv2-silk-static[data-render=svg][data-motion=slow] .pt-silk-stage__lightfield{
+ transform-box:fill-box;transform-origin:center;
+ animation:dv2-svg-orb-breathe 14s ease-in-out infinite!important;
+}
+.dv2-silk-static[data-render=svg][data-motion=slow] .pt-silk-stage__spark:nth-child(4n+1){
+ transform-box:fill-box;transform-origin:center;
+ animation:dv2-svg-star-drift var(--dv2-star-period,9s) ease-in-out var(--dv2-star-phase,-2s) infinite!important;
+}
+.dv2-silk-static[data-render=svg] .pt-silk-stage__spark:nth-child(12n+5){
+ --dv2-star-x:-8px;--dv2-star-period:12s;--dv2-star-phase:-6s;
+}
+.dv2-silk-static[data-render=svg] .pt-silk-stage__spark:nth-child(12n+9){
+ --dv2-star-x:9px;--dv2-star-period:15s;--dv2-star-phase:-10s;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile][data-motion=slow] .pt-silk-stage__lightfield{
+ animation-duration:20s!important;
+}
+.dv2-silk-static[data-render=svg][data-motion-device=mobile][data-motion=slow] .pt-silk-stage__spark:nth-child(4n+1):not(:nth-child(12n+1)){
+ animation:none!important;
+}
+.dv2[data-ambient-paused] .dv2-silk-static[data-render=svg][data-motion=slow] :is(.pt-silk-stage__lightfield,.pt-silk-stage__spark){
+ animation-play-state:paused!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2-silk-static[data-render=svg][data-motion=slow] :is(.pt-silk-stage__lightfield,.pt-silk-stage__spark){
   animation:none!important;transform:none;
  }
 }

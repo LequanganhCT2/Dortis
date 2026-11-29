@@ -28,12 +28,12 @@ test('public SVG motion uses the original vector and skips bitmap rasterization'
  assert.match(jsx,/!svgMotion&&<canvas/)
  assert.match(jsx,/<Backdrop palette=\{palette\}/)
 })
-test('live silk animates independent ribbon groups, not the entire SVG or particles',()=>{
+test('live silk animates independent ribbon groups, not the entire SVG or each thread',()=>{
  const css=read('silk-motion.css'),base=read('portfolio-v2.css')
  assert.match(css,/> svg > :is\(\.pt-silk-stage__fabric,\.pt-flow-stage__sheet\)/)
  assert.match(css,/animation:dv2-svg-ribbon-flow var\(--dv2-silk-period/)
  assert.doesNotMatch(css,/> svg\s*\{/)
- assert.doesNotMatch(css,/dv2-svg-silk-drift|__spark|__lightfield|__billow/)
+ assert.doesNotMatch(css,/dv2-svg-silk-drift|__billow/)
  assert.match(css,/data-ambient-paused/)
  assert.match(css,/animation-play-state:paused!important/)
  assert.match(css,/prefers-reduced-motion:reduce/)
@@ -52,4 +52,19 @@ test('each original ribbon has distinct direction, period and phase with lighter
  }
  assert.match(css,/--dv2-silk-x:-34px/)
  assert.match(css,/scaleX\(1\.025\)/)
+})
+
+test('central orb and sparse original SVG stars move with independent bounded transforms',()=>{
+ const css=read('silk-motion.css')
+ assert.match(css,/\.pt-silk-stage__lightfield\{[\s\S]*?animation:dv2-svg-orb-breathe 14s/)
+ assert.match(css,/\.pt-silk-stage__spark:nth-child\(4n\+1\)\{[\s\S]*?animation:dv2-svg-star-drift/)
+ assert.match(css,/nth-child\(12n\+5\)/)
+ assert.match(css,/nth-child\(12n\+9\)/)
+ assert.match(css,/--dv2-star-period:12s/)
+ assert.match(css,/--dv2-star-period:15s/)
+ assert.match(css,/data-motion-device=mobile[^\n]*\.pt-silk-stage__spark:nth-child\(4n\+1\):not\(:nth-child\(12n\+1\)\)/)
+ assert.equal(Array.from({length:115},(_,i)=>i).filter(i=>i%4===0).length,29)
+ assert.equal(Array.from({length:115},(_,i)=>i).filter(i=>i%12===0).length,10)
+ assert.match(css,/data-ambient-paused[^\n]*:is\(\.pt-silk-stage__lightfield,\.pt-silk-stage__spark\)\{\s*animation-play-state:paused!important/)
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\s*\.dv2-silk-static\[data-render=svg\]\[data-motion=slow\] :is\(\.pt-silk-stage__lightfield,\.pt-silk-stage__spark\)\{\s*animation:none!important/)
 })
