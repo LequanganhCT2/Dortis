@@ -131,8 +131,7 @@ export function resolveInstance(template,instance,profile){
   const blueprint=normalizeTemplateBlueprint(template)
   const content=instance?.content||{}
   const ownPalette=normalizePortfolioPalette(content.colorPalette||blueprint.colorPalette)
-  const colorPalette=template?.slug==='silk-flow'&&
-    !paletteOptionsForTheme('silk-flow').some(p=>p.id===ownPalette)?'ice-blue':ownPalette
+  const colorPalette=ownPalette
   const artistName=String(profile?.name||'').trim()
   return {
     templateName:template?.name||'',templateVersion:template?.version||1,

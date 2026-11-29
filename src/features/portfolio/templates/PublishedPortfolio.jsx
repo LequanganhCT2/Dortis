@@ -3,8 +3,7 @@ import {supabase} from '../../../infrastructure/supabase/client'
 import {newStyledImage} from './newImageAppearance.js'
 import {canManageContent} from '../../../core/auth/roles'
 import {clientNavigate} from '../../../app/navigation'
-import LegacyPortfolioTemplateSite from './PortfolioTemplateSite'
-import PortfolioV2 from '../v2/PortfolioV2.jsx'
+import PortfolioTemplateSite from './PortfolioTemplateSite'
 import {withPublishedTitlePosition} from './publicTitlePosition'
 import {lookupPublishedLayer,patchPublishedElement} from './publicElementStyle'
 import {getPublishedText,isEditablePortfolioText} from './publicTextContent'
@@ -17,8 +16,6 @@ import {quickTextPreset} from './textQuickLayouts.js'
 import {studioTextMotion} from './studioTextPresentation.js'
 import {photoMotionMode,photoMotionIntensity,photoMotionPointer} from './photoMotionConfig.js'
 import useStudioSession from './useStudioSession.js'
-import usePortfolioEntrance from './usePortfolioEntrance.js'
-import './portfolio-clean-page.css'
 import './template-admin.css'
 
 const BUCKET='dortis-artist-web-drafts'
@@ -61,7 +58,6 @@ function measurePublicElement(element){
  * snapshot loaded once at mount time.
  */
 export default function PublishedPortfolio(){
-  const PortfolioTemplateSite=new URLSearchParams(window.location.search).get('renderer')==='v2'?PortfolioV2:LegacyPortfolioTemplateSite
   const id=window.location.pathname.split('/')[2]
   const [publication,setPublication]=useState(null)
   const [saveState,setSaveState]=useState('')
@@ -382,24 +378,8 @@ export default function PublishedPortfolio(){
     patchItem(sectionId,id,{...rest,...(borderWidth!=null?{border:borderWidth}:{})})
   }
   const editorActive=Boolean(admin&&editMode&&studioSession.active)
-  const cleanPage=id==='9ff93d63-8db9-4ca9-8d3c-89ddd63b4f4e'
-  const entrance=usePortfolioEntrance(urls,cleanPage&&!loading&&!!publication)
-  const waiting=cleanPage&&!editorActive&&(!entrance.ready||loading||Boolean(error))
-  useEffect(()=>{
-    if(!waiting)return
-    const previous=document.body.style.overflow
-    document.body.style.overflow='hidden'
-    return()=>{document.body.style.overflow=previous}
-  },[waiting])
-  return <div data-pt-entry-ready={cleanPage?entrance.ready:undefined}
-    data-pt-loaded-images={cleanPage?entrance.done:undefined}
-    data-pt-total-images={cleanPage?entrance.total:undefined}
-    className={'pt-published'+(cleanPage?' pt-clean-portfolio':'')+(editorActive?' pt-published--admin-edit':'')+(studioSession.active&&deviceOverride==='mobile'?' pt-studio-mobile-preview':'')}>
-    {waiting&&<div className="pt-welcome" role="status" aria-live="polite"><h1>Xin chào.</h1><p>{error||'Một chút nữa, sân khấu sẽ sẵn sàng.'}</p>
-      <p>{entrance.done}/{entrance.total} ảnh đã tải</p>
-      {error&&<button type="button" onClick={()=>window.location.reload()}>Tải lại trang</button>}
-      {entrance.failed>0&&<><p>{entrance.failed} ảnh chưa tải được.</p><button type="button" onClick={entrance.retry}>Thử tải lại</button></>}
-    </div>}
+  const waiting=false
+  return <div className={'pt-published'+(editorActive?' pt-published--admin-edit':'')+(studioSession.active&&deviceOverride==='mobile'?' pt-studio-mobile-preview':'')}>
     {admin&&publication&&<div className="pt-published__toolbar"
       role="group" aria-label="Chọn chế độ xem hoặc chỉnh sửa portfolio">
       <div className="pt-published__mode-switch" role="group" aria-label="Chế độ trang">

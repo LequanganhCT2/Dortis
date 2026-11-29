@@ -12,7 +12,7 @@ export const SILK_FLOW_COLOR_PALETTES=Object.freeze([
  {id:'navy-white',label:'Xanh đậm – trắng',swatches:['#345c89','#eef6ff']}
 ])
 export function paletteOptionsForTheme(theme){
- return theme==='silk-flow'?SILK_FLOW_COLOR_PALETTES:FORM_COLOR_PALETTES
+ return [...FORM_COLOR_PALETTES,...SILK_FLOW_COLOR_PALETTES]
 }
 export function normalizePortfolioPalette(value){
  return [...FORM_COLOR_PALETTES,...SILK_FLOW_COLOR_PALETTES].some(p=>p.id===value)?value:'red-gold'
