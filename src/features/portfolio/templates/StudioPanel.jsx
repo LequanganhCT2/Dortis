@@ -4,9 +4,10 @@ import {CONTENT_BLOCK_PRESETS,studioElements,resolveStudioLayout} from './studio
 import {sectionLabel,resolveStudioSelection} from '../v2/studioSelection.js'
 import './studio.css'
 import './studio-inspector.css'
-import {layerRole,ROLE_LABELS} from '../v2/textRoles.js'
+import {layerRole,roleLabel,ADD_LAYER_TYPES} from '../v2/textRoles.js'
+import {layerRows} from '../v2/layerListModel.js'
 import StudioLayerList from '../v2/StudioLayerList.jsx'
-const labels={title:'Tiêu đề',text:'Chữ',body:'Nội dung',image:'Ảnh',shape:'Hình khối',button:'Nút'}
+const labels=Object.fromEntries(ADD_LAYER_TYPES)
 export default function StudioPanel({publication,device,studio,baseSelection,busy,onAdd,onAddPresetLayer,onCloneBaseLayer,onAddSection,onBlockAction,onUpload,onReplaceBase,onSelectBase,onUndo,onRedo,canUndo,canRedo,onDevice,onPreview,onPublish,onDiscard,notice,inspector,frameTools,selected,onLayerOrder,onLayerVisibility,onDeleteLayer}){
  const sections=publication?.view?.sections||[]
  const current=selected||resolveStudioSelection(publication,studio.selection,baseSelection)
@@ -19,7 +20,7 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
  function moveTo(x,y){setPos({x:Math.max(0,Math.min(x,window.innerWidth-(panel.current?.offsetWidth||340))),y:Math.max(0,Math.min(y,window.innerHeight-48))})}
  useEffect(()=>{const resize=()=>setPos(null);window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[])
  const locked=busy||frameTools?.saving
- const label=current?.kind==='image'?'Ảnh':current?.kind==='text'?(ROLE_LABELS[layerRole(current.item,current.section.id,frameTools?.records)]||'Chữ'):'Hình khối'
+ const label=current?(layerRows(publication,current.section,device,frameTools?.records).find(row=>row.id===current.id)?.displayLabel||roleLabel(layerRole(current.item,current.section.id,frameTools?.records))):''
  const selectFromList=row=>{if(current?.id!==row.id||current?.section.id!==section.id)listSelection.current=section.id+'/'+row.id;row.custom?studio.select(section.id,row.id):onSelectBase(section.id,row.id)}
  return <aside className="pt-studio-panel ds-panel" ref={panel} aria-label="DORTIS Studio" style={pos?{'--studio-panel-x':pos.x+'px','--studio-panel-y':pos.y+'px'}:undefined}>
   <header className="pt-studio-panel__header ds-header" onPointerDown={e=>{if(e.button!==0||e.target.closest('button'))return;const r=panel.current.getBoundingClientRect();drag.current={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault()}} onPointerMove={e=>{const d=drag.current;if(d?.id===e.pointerId)moveTo(e.clientX-d.dx,e.clientY-d.dy)}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}>

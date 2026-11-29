@@ -1,5 +1,5 @@
 // Static typography and geometry. Only numeric values and enumerated fonts enter CSS.
-export const TEXT_FONTS=[['default','Mặc định'],['serif','Cormorant Garamond'],['sans','Be Vietnam Pro'],['poster','Barlow Condensed'],['georgia','Georgia'],['arial','Arial']]
+export const TEXT_FONTS=[['default','Mặc định'],['serif','Cormorant Garamond'],['sans','Be Vietnam Pro'],['poster','Barlow Condensed'],['georgia','Georgia'],['arial','Arial'],['dancing','Dancing Script'],['greatvibes','Great Vibes'],['allura','Allura']]
 const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback
 const rounded=v=>Math.round(v*10000)/10000
 export function normalizeTextDesign(raw={}){
@@ -30,7 +30,7 @@ export function parseTextDesignRule(line){
  })
  return {key:m[1]+'/'+m[2]+'/'+m[3],value:normalizeTextDesign(raw)}
 }
-export const textFontCss={serif:"'Cormorant Garamond',Georgia,serif",sans:"'Be Vietnam Pro',Arial,sans-serif",poster:"'Barlow Condensed',Arial,sans-serif",georgia:'Georgia,serif',arial:'Arial,sans-serif'}
+export const textFontCss={serif:"'Cormorant Garamond',Georgia,serif",sans:"'Be Vietnam Pro',Arial,sans-serif",poster:"'Barlow Condensed',Arial,sans-serif",georgia:'Georgia,serif',arial:'Arial,sans-serif',dancing:"'Dancing Script',cursive",greatvibes:"'Great Vibes',cursive",allura:"'Allura',cursive"}
 export function textDesignStyle(raw){
  if(!raw)return {}
  const f=normalizeTextDesign(raw)

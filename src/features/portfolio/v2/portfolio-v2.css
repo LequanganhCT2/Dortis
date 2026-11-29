@@ -1,5 +1,5 @@
 /* Portfolio V2: shared layout with the original continuous silk backdrop. */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@400;500;600;700&family=Allura&family=Dancing+Script:wght@400;500;600;700&family=Great+Vibes&display=swap');
 .dv2{--dv2-ink:#fff8f0;--dv2-bg:#210c13;--dv2-accent:#740714;--dv2-paper:#efbd64;position:relative;isolation:isolate;background:var(--dv2-bg);color:var(--dv2-ink);--dv2-display:'Cormorant Garamond',Georgia,serif;--dv2-sans:'Be Vietnam Pro',Arial,sans-serif;font-family:var(--dv2-sans);width:100%;overflow-x:clip}
 .dv2[data-theme=light]{--dv2-bg:var(--dv2-paper);--dv2-ink:#142c42}
 .dv2 *{box-sizing:border-box}
@@ -71,3 +71,6 @@
 .dv2-layer-delete{position:absolute;top:-14px;right:-12px;z-index:4;display:grid;place-items:center;width:28px;height:28px;padding:0;box-sizing:border-box;background:#fff;color:#b42332;border:1px solid #d25c67;border-radius:5px;cursor:pointer;touch-action:manipulation;box-shadow:none;transition:none}
 .dv2-layer-delete:hover,.dv2-layer-delete:focus-visible{background:#b42332;color:#fff;outline:2px solid #ffb8bd;outline-offset:2px}
 .dv2-layer-delete:disabled{opacity:.55;cursor:default}
+
+/* Static, editable calligraphic preset for newly created nicknames. */
+.dv2-layer[data-script-nickname] [data-dv2-visual] > :is(h2,p,small,a){font-family:'Dancing Script',cursive;font-size:clamp(24px,4.5cqw,76px);font-weight:400;line-height:1.25;letter-spacing:0}

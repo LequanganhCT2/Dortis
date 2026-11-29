@@ -12,6 +12,7 @@ import {setSlotImage} from './model.js'
 import {manageContentBlock,addStudioSection,newStudioElement,patchStudioElement,replaceStudioElements,studioElements,resolveStudioLayout,isStudioText} from './studioModel.js'
 import StudioPanel from './StudioPanel'
 import {deletePortfolioLayer} from '../v2/layerDeletion.js'
+import {creationSpec,roleLabel,layerRole} from '../v2/textRoles.js'
 import {layerRows} from '../v2/layerListModel.js'
 import {formatGroup,FORMAT_LABELS,formatUpdates,effectiveTextFormat,removeBaseImage} from '../v2/studioBulkActions.js'
 import {quickTextPreset} from './textQuickLayouts.js'
@@ -272,8 +273,16 @@ export default function PublishedPortfolio(){
   function both(pair,fn){return {content:fn(pair.content),snapshot:fn(pair.snapshot)}}
   function addItem(sectionId,kind,path='',alt='',appearance,imageInfo){
     const id=crypto.randomUUID()
+    // Read the working snapshot for each add, including multiple uploads in one operation.
+    const current=studioSession.session.current?.working.snapshot||publication
+    const section=current?.view?.sections?.find(s=>s.id===sectionId)
+    if(!section)return
+    const rows=layerRows(current,section,device,frames.records)
+    const spec=creationSpec(kind,rows.map(row=>row.role))
+    const role=spec.textRole||layerRole({kind:spec.kind,id},sectionId)
+    const number=rows.filter(row=>row.role===role&&!row.empty).length+1
     const item=kind==='image'&&appearance?newStyledImage(id,path,alt,appearance,imageInfo):
-      newStudioElement(kind,id,{path,alt})
+      newStudioElement(spec.kind,id,{path,alt,...(spec.textRole?{textRole:spec.textRole}:{}),...(isStudioText(spec.kind)?{text:kind==='subtitle'?roleLabel(role):roleLabel(role)+' '+number}:{})})
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),item])),Boolean(path))){
       selectCustom(sectionId,item.id)
       document.getElementById('pt-'+sectionId)?.scrollIntoView({block:'start',behavior:'smooth'})
@@ -291,7 +300,9 @@ export default function PublishedPortfolio(){
     const image=key.startsWith('image:')?section.images?.[Number(key.slice(6))]:null
     if(key.startsWith('image:')&&!image?.path)return
     const kind=image?'image':key==='title'?'title':key==='body'?'body':'text'
-    const item=newStudioElement(kind,crypto.randomUUID(),image?{path:image.path,alt:image.alt||''}:{text:getPublishedText(publication,sectionId,device,key)||section[key]||''})
+    const sourceRole=layerRole({id:key},sectionId,frames.records)
+    const cloneRole=sourceRole?.startsWith('subtitle')?creationSpec('subtitle',layerRows(publication,section,device,frames.records).map(row=>row.role)).textRole:sourceRole
+    const item=newStudioElement(kind,crypto.randomUUID(),image?{path:image.path,alt:image.alt||''}:{text:getPublishedText(publication,sectionId,device,key)||section[key]||'',textRole:cloneRole})
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),item]))))selectCustom(sectionId,item.id)
   }
   function deleteLayer(sectionId,row){
@@ -320,7 +331,10 @@ export default function PublishedPortfolio(){
   function duplicateItem(sectionId,id){
     const source=studioElements(publication,sectionId).find(e=>e.id===id)
     if(!source)return
-    const copy={...source,id:crypto.randomUUID(),[device]:{...source[device],x:Number(source[device]?.x||0)+3,y:Number(source[device]?.y||0)+3}}
+    const role=layerRole(source,sectionId,frames.records)
+    const section=publication.view?.sections?.find(s=>s.id===sectionId)
+    const copyRole=role?.startsWith('subtitle')?creationSpec('subtitle',layerRows(publication,section,device,frames.records).map(row=>row.role)).textRole:role
+    const copy={...source,...(isStudioText(source.kind)?{textRole:copyRole}:{}),id:crypto.randomUUID(),[device]:{...source[device],x:Number(source[device]?.x||0)+3,y:Number(source[device]?.y||0)+3}}
     if(studioSession.commit(pair=>both(pair,doc=>replaceStudioElements(doc,sectionId,[...studioElements(doc,sectionId),copy]))))selectCustom(sectionId,copy.id)
   }
   function removeItem(sectionId,id){
@@ -433,7 +447,8 @@ export default function PublishedPortfolio(){
   const selectedText=selected?.kind==='text'?textDesignForItem(content,selected.section,selected.item,device,frames.records):null
   const designChange=value=>{if(selected)frames.patch(selected.section.id,selected.id,device,value)}
   const selectedRole=formatGroup(selected?.item,selected?.section.id,frames.records)
-  const formatLabel=FORMAT_LABELS[selectedRole]
+  const formatLabel=selectedRole?roleLabel(selectedRole).toLowerCase():undefined
+  const roleChoices=selected?layerRows(publication,selected.section,device,frames.records).map(row=>row.role):[]
   function applyFormat(scope,bothDevices){
     if(!editorActive||!frames.writable||frames.saving||!selected||!formatLabel)return
     let source=selectedFrame||selectedText
@@ -505,6 +520,6 @@ export default function PublishedPortfolio(){
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
-      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} onDeleteLayer={deleteLayer} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} onApplyFormat={applyFormat} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} role={selectedRole} onRoleChange={role=>frames.setRole(selected.section.id,selected.id,role)} formatLabel={formatLabel} onApplyFormat={applyFormat} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
+      onPreview={previewStudio} onPublish={publishStudio} onDiscard={discardStudio} notice={saveNotice} frameTools={frames} selected={selected} onLayerOrder={layerOrder} onLayerVisibility={layerVisibility} onDeleteLayer={deleteLayer} inspector={selectedFrame?<ImageFrameInspector key={selected.id+device} frame={selectedFrame} device={device} onApplyFormat={applyFormat} disabled={!frames.writable||frames.saving} onChange={designChange}/>:selectedText?<TextDesignInspector key={selected.id+device} design={selectedText} content={textContent} role={selectedRole} roleChoices={roleChoices} onRoleChange={role=>frames.setRole(selected.section.id,selected.id,role)} formatLabel={formatLabel} onApplyFormat={applyFormat} actualSize={Math.round((selected.custom?customMetrics:selection)?.metrics?.fontSize||16)} actualColor={(()=>{const c=(selected.custom?customMetrics:selection)?.metrics?.color||'';const v=c.match(/\d+/g);return v?.length>=3?'#'+v.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):undefined})()} disabled={!frames.writable||frames.saving} onChange={designChange} onContent={value=>selected.custom?patchItem(selected.section.id,selected.id,{text:value}):applyPublicEdit(selected.section.id,selected.id,'content',{value})}/>:null}/>}
   </div>
 }
