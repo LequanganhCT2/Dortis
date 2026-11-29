@@ -1,3 +1,4 @@
+import {mobileGalleryFrame,mobileGalleryEnd} from './mobileLayout.js'
 // Render-only layout adapter. Never mutates persisted artist geometry.
 export function visibleFrame(frame,fallback){
  const {x,y,w,h}=frame
@@ -37,4 +38,22 @@ export function defaultFrame(key,section,device,photoCount){
  }
  const w=mobile?86:gallery?86:photoCount?45:82
  return key==='eyebrow'?{x:7,y:mobile?6:gallery?5:13,w,h:6}:key==='title'?{x:7,y:mobile?13:gallery?10:24,w,h:gallery?15:24}:{x:7,y:mobile?(photoCount?73:41):55,w,h:35}
+}
+
+export function adaptiveMobileGallery(items,section,records={},content={}){
+ const images=items.filter(i=>i.kind==='image'&&i.path&&!i.mobile?.hidden||!i.kind&&i.asset?.path)
+ const custom=images.filter(i=>i.kind==='image'),base=images.filter(i=>!i.kind)
+ const oldAuto=galleryOverrides(custom,'mobile',section.layout==='mosaic'&&!section.body)
+ const auto=images.filter(i=>!records['mobile/'+section.id+'/'+i.id]&&(
+  i.kind==='image'?Boolean(oldAuto[i.id])||(!i.mobile||i.mobile.x===10&&i.mobile.y===32&&i.mobile.w===80&&i.mobile.h===40):!content.scenes?.[section.id]?.mobile&&!content.positions?.[section.id]?.mobile?.[i.id]))
+ const fixed=images.filter(i=>!auto.includes(i))
+ const start=Math.max(section.layout==='mosaic'&&!section.body?24:35,...fixed.map(i=>{
+  const saved=records['mobile/'+section.id+'/'+i.id],raw=saved||i.mobile||content.scenes?.[section.id]?.mobile?.layers?.[i.id]
+  return raw&&Number.isFinite(raw.y)&&Number.isFinite(raw.h)?raw.y+raw.h+4:0
+ }))
+ const out=Object.fromEntries(auto.map((item,index)=>[item.id,mobileGalleryFrame(index,auto.length,start)]))
+ if(auto.length&&!content.scenes?.[section.id]?.mobile&&!content.positions?.[section.id]?.mobile?.body&&!records['mobile/'+section.id+'/body']&&section.body){
+  out.body={x:7,y:Math.max(73,mobileGalleryEnd(auto.length,start)+5),w:86,h:35}
+ }
+ return out
 }

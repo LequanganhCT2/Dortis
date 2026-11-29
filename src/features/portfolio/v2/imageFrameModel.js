@@ -1,6 +1,7 @@
 import {roleKey,roleRule,parseRoleRule,validTextRole} from './textRoles.js'
 import {normalizeTextDesign,textDesignRule,parseTextDesignRule} from './textDesign.js'
-import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
+import {MOBILE_Y_MAX} from './mobileLayout.js'
+import {defaultFrame,visibleFrame,galleryOverrides,adaptiveMobileGallery} from './photoLayout.js'
 import {getScene} from '../templates/sectionDesign.js'
 import {resolveStudioLayout,studioElements} from '../templates/studioModel.js'
 export const DEFAULT_RATIO=.75
@@ -16,7 +17,7 @@ export function normalizeFrame(raw={},device='desktop'){
  const a=pageAspect(device),ratio=clamp(n(raw.ratio,DEFAULT_RATIO),.2,5),locked=raw.locked!==false
  let w=clamp(n(raw.w,20),1,100),h=clamp(n(raw.h,40),1,100)
  if(locked){w=Math.min(w,100*ratio/a);h=w*a/ratio}
- return {x:round(clamp(n(raw.x,0),FRAME_POSITION_MIN,FRAME_POSITION_MAX)),y:round(clamp(n(raw.y,0),FRAME_POSITION_MIN,FRAME_POSITION_MAX)),w:round(w),h:round(h),
+ return {x:round(clamp(n(raw.x,0),FRAME_POSITION_MIN,FRAME_POSITION_MAX)),y:round(clamp(n(raw.y,0),FRAME_POSITION_MIN,device==='mobile'?MOBILE_Y_MAX:FRAME_POSITION_MAX)),w:round(w),h:round(h),
   ratio:round(locked?ratio:clamp(w*a/h,.01,100)),locked,cropX:round(clamp(n(raw.cropX,50),0,100)),cropY:round(clamp(n(raw.cropY,50),0,100)),zoom:round(clamp(n(raw.zoom,1),1,3))}
 }
 export function defaultImageFrame(g,device){
@@ -38,23 +39,24 @@ export function panFrame(frame,dx,dy,box,image,device){
  const ox=image.width*scale-box.width,oy=image.height*scale-box.height
  return normalizeFrame({...frame,cropX:ox>1?frame.cropX-dx*100/ox:frame.cropX,cropY:oy>1?frame.cropY-dy*100/oy:frame.cropY},device)
 }
-export function geometryForItem(content,section,item,device){
+export function geometryForItem(content,section,item,device,records={}){
  const scene=getScene(content,section,device),custom=Boolean(item.kind)
  const raw=custom?item[device]||{}:scene?.layers?.[item.id]||content.positions?.[section.id]?.[device]?.[item.id]||{}
  const base=defaultFrame(item.id,section,device,(section.images||[]).filter(a=>a?.path).length+studioElements(content,section.id).filter(a=>a.kind==='image'&&a.path&&!a[device]?.hidden).length)
  let g=custom?{...base,...resolveStudioLayout(raw,item.kind,device)}:scene?{...base,...raw}:{...base,x:base.x+base.w*(raw.x||0)/100,y:base.y+base.h*(raw.y||0)/100,w:raw.widthPct??base.w*(raw.scaleX||1),h:base.h*(raw.scaleY||1)}
  if(!custom&&!scene)g=visibleFrame(g,base)
- const auto=item.kind==='image'?galleryOverrides(studioElements(content,section.id),device,section.layout==='mosaic'&&!section.body):{}
+ const all=[...(section.images||[]).map((asset,index)=>({id:'image:'+index,asset})),...studioElements(content,section.id)].filter(i=>content.deletedLayers?.[section.id]?.[i.id]!==true)
+ const auto=device==='mobile'?adaptiveMobileGallery(all,section,records,content):{}
  if(auto[item.id])g={...g,...auto[item.id]}
  return g
 }
 export function frameForItem(content,section,item,device,records={}){
  const key=frameKey(section.id,item.id,device)
- return records[key]?.kind!=='text'&&records[key]?records[key]:defaultImageFrame(geometryForItem(content,section,item,device),device)
+ return records[key]?.kind!=='text'&&records[key]?records[key]:defaultImageFrame(geometryForItem(content,section,item,device,records),device)
 }
 export function textDesignForItem(content,section,item,device,records={}){
  const record=records[frameKey(section.id,item.id,device)]
- const {x,y,w}=geometryForItem(content,section,item,device)
+ const {x,y,w}=geometryForItem(content,section,item,device,records)
  return record?.kind==='text'?record:normalizeTextDesign({x,y,w})
 }
 const properties=['x','y','w','h','ratio','locked','cropX','cropY','zoom']

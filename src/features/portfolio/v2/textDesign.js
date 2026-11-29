@@ -3,7 +3,7 @@ export const TEXT_FONTS=[['default','Mặc định'],['serif','Cormorant Garamon
 const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback
 const rounded=v=>Math.round(v*10000)/10000
 export function normalizeTextDesign(raw={}){
- return {kind:'text',x:rounded(clamp(raw.x,-100,200,7)),y:rounded(clamp(raw.y,-100,200,15)),w:rounded(clamp(raw.w,4,180,45)),size:rounded(clamp(raw.size,0,240,0)),font:TEXT_FONTS.some(([id])=>id===raw.font)?raw.font:'default',weight:[0,400,500,600,700,800,900].includes(Number(raw.weight))?Number(raw.weight):0,align:['left','center','right'].includes(raw.align)?raw.align:'left',lineHeight:rounded(clamp(raw.lineHeight,0,3,0)),spacing:rounded(clamp(raw.spacing,-8,20,0)),color:/^#[0-9a-f]{6}$/i.test(raw.color||'')?raw.color.toLowerCase():'default'}
+ return {kind:'text',x:rounded(clamp(raw.x,-100,200,7)),y:rounded(clamp(raw.y,-100,2000,15)),w:rounded(clamp(raw.w,4,180,45)),size:rounded(clamp(raw.size,0,240,0)),font:TEXT_FONTS.some(([id])=>id===raw.font)?raw.font:'default',weight:[0,400,500,600,700,800,900].includes(Number(raw.weight))?Number(raw.weight):0,align:['left','center','right'].includes(raw.align)?raw.align:'left',lineHeight:rounded(clamp(raw.lineHeight,0,3,0)),spacing:rounded(clamp(raw.spacing,-8,20,0)),color:/^#[0-9a-f]{6}$/i.test(raw.color||'')?raw.color.toLowerCase():'default'}
 }
 const keys=['x','y','w','size','font','weight','align','lineHeight','spacing','color']
 export function textDesignRule(device,section,id,raw){

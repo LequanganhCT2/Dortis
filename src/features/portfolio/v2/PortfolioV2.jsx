@@ -6,7 +6,8 @@ import {resolveArtistPortfolio} from '../templates/resolvedPortfolio.js'
 import {safeSourceLinks} from '../templates/PortfolioSourceLinks.jsx'
 import PortfolioBackdrop from './PortfolioBackdrop.jsx'
 import {mediaLoadingPolicy} from './publicMediaCache.js'
-import {defaultFrame,visibleFrame,galleryOverrides} from './photoLayout.js'
+import {mobileLayerStyle,coordinateHeight} from './mobileLayout.js'
+import {defaultFrame,visibleFrame,galleryOverrides,adaptiveMobileGallery} from './photoLayout.js'
 import {frameKey,defaultImageFrame,resizeFrame,moveFrame,panFrame} from './imageFrameModel.js'
 import {normalizeTextDesign,textDesignStyle} from './textDesign.js'
 import {layerRole} from './textRoles.js'
@@ -48,7 +49,8 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     if(!editing||e.button!==0||e.target.closest('input,textarea,select,label')||textEditing||(!framed&&type.locked)||(!resize&&e.detail>1))return
     e.stopPropagation();select()
     if((framed&&!frameEditing||textLayer&&!textEditingCSS)&&editor.publicPage)return
-    const box=ref.current.parentElement.getBoundingClientRect()
+    const rect=ref.current.parentElement.getBoundingClientRect()
+    const box={width:rect.width,height:coordinateHeight(device,rect.width,rect.height)}
     if(frameEditing){
       const image=ref.current.querySelector('img'),cropBox=ref.current.getBoundingClientRect()
       const mode=resize===true?'resize':resize==='frame'?'move':(cropMode||e.altKey)&&image?.naturalWidth?'pan':'move'
@@ -63,6 +65,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     const d=drag.current;if(!d||d.id!==e.pointerId)return
     const dx=(e.clientX-d.x)*100/d.box.width,dy=(e.clientY-d.y)*100/d.box.height
     if(!d.next&&Math.abs(dx)+Math.abs(dy)<.15)return
+    if(device==='mobile')ref.current?.setAttribute('data-dv2-dragging','')
     if(d.frame){d.next=d.mode==='pan'?panFrame(d.frame,e.clientX-d.x,e.clientY-d.y,d.cropBox,d.image,device):d.mode==='resize'?resizeFrame(d.frame,dx,dy,device):moveFrame(d.frame,dx,dy,device);setPreview(d.next);return}
     if(d.textDesign){d.next=normalizeTextDesign({...d.textDesign,...(d.resize?{w:d.textDesign.w+dx}:{x:d.textDesign.x+dx,y:d.textDesign.y+dy})});setPreview(d.next);return}
     d.next=d.resize?{w:Math.max(8,g.w+dx),h:kind==='image'||kind==='shape'?Math.max(3,g.h+dy):g.h}:{x:g.x+dx,y:g.y+dy}
@@ -71,6 +74,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   function finish(e,commit){
     const d=drag.current;if(!d||d.id!==e.pointerId)return
     drag.current=null;setPreview(null)
+    if(ref.current?.hasAttribute('data-dv2-dragging')){ref.current.removeAttribute('data-dv2-dragging');ref.current.dispatchEvent(new Event('dv2-layout-commit',{bubbles:true}))}
     if(!commit||!d.next)return
     if(d.frame||d.textDesign){editor.onFramePatch?.(section.id,key,device,d.next);return}
     if(custom)editor.studio.patch(section.id,key,autoFrame?{...autoFrame,...d.next}:d.next)
@@ -85,6 +89,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
     for(const [cssKey,key] of [['left','x'],['top','y'],['width','w'],['height','h']])style[cssKey]=preview?pct(p[key]):'var(--df-'+key+','+pct(p[key])+')'
     style.zIndex=g.z??3
   }
+  if(device==='mobile')Object.assign(style,mobileLayerStyle(p,kind))
   const textStyle=textDesignStyle(textDesign)
   const crop=frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
   return <div ref={ref} className="dv2-layer" data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
@@ -123,7 +128,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       const scene=getScene(content,s,device)
       const items=[...['eyebrow','title','body'].map(id=>({id,text:s[id]||''})),...(s.images||[]).map((asset,j)=>({id:'image:'+j,asset,priority:i===0&&j===0})),...(scene?.notes||[]).map(n=>({id:'note:'+n.id,text:n.text})),...studioElements(content,s.id)].filter(item=>!isLayerDeleted(content,s.id,item.id))
       const photoCount=items.filter(item=>item.kind==='image'?item.path&&!item[device]?.hidden:item.asset?.path).length
-      const auto=galleryOverrides(items,device,s.layout==='mosaic'&&!s.body)
+      const auto=device==='mobile'?adaptiveMobileGallery(items,s,editor.frameRecords,content):galleryOverrides(items,device,s.layout==='mosaic'&&!s.body)
       const firstPhoto=items.find(item=>item.kind==='image'?item.path:item.asset?.path)
       const priorityId=i===(linkedIndex>=0?linkedIndex:0)?firstPhoto?.id:undefined
       const media=mediaLoadingPolicy(i,linkedIndex)

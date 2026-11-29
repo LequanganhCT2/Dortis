@@ -13,22 +13,25 @@ function PortfolioBackdrop({palette,layout,direction,onReady}){
   if(!parent){ready.current?.();return}
   let timer
   function measure(){
+   if(parent.querySelector('[data-dv2-dragging]'))return
    const width=parent.clientWidth,height=parent.offsetHeight
    if(width<=0||height<=0)return
    setSize(old=>old?.width===width&&old?.height===height?old:{width,height})
   }
   measure()
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{
-   clearTimeout(timer);timer=setTimeout(measure,150)
+   clearTimeout(timer);timer=setTimeout(measure,250)
   })
   observer?.observe(parent)
-  return()=>{clearTimeout(timer);observer?.disconnect()}
+  function settled(){clearTimeout(timer);timer=setTimeout(measure,250)}
+  parent.addEventListener('dv2-layout-commit',settled)
+  return()=>{clearTimeout(timer);observer?.disconnect();parent.removeEventListener('dv2-layout-commit',settled)}
  },[])
  useLayoutEffect(()=>{
   if(!size)return
   let active=true
   const controller=new AbortController()
-  setBitmap(false)
+  // Keep the old static bitmap visible while preparing its replacement.
   const svg=root.current?.querySelector('svg')
   rasterizeSilk(svg,canvas.current,size.width,size.height,{signal:controller.signal}).then(ok=>{
    if(active){setBitmap(ok);ready.current?.()}

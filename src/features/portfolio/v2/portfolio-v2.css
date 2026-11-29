@@ -18,7 +18,13 @@
 .dv2-links a,.dv2-layer a{color:inherit;overflow-wrap:anywhere}
 .dv2-footer{position:relative;z-index:1;padding:3rem 7%;font:600 1.5rem var(--dv2-display);border-top:1px solid color-mix(in srgb,var(--dv2-ink) 15%,transparent)}
 .dv2[data-device=mobile]{max-width:480px;margin:auto}
-.dv2[data-device=mobile] .dv2-page{aspect-ratio:9/19}
+.dv2[data-device=mobile] .dv2-page{aspect-ratio:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;align-items:start;padding-bottom:40px;overflow-anchor:none}
+/* The original artboard supplies a minimum height; overlapping grid layers
+   determine additional height without stretching saved coordinates. */
+.dv2[data-device=mobile] .dv2-page::before{content:'';grid-area:1/1;width:100%;aspect-ratio:9/19;align-self:start;pointer-events:none}
+.dv2[data-device=mobile] .dv2-page>.dv2-layer{position:relative;grid-area:1/1;align-self:start;justify-self:start;min-width:0;min-height:0}
+.dv2[data-device=mobile] .dv2-page>.dv2-links{position:relative;grid-area:2/1;left:auto;right:auto;bottom:auto;margin:16px 7% 0}
+.dv2[data-device=mobile] .dv2-page>.dv2-layer[data-kind=image] [data-dv2-visual]{height:100%}
 .dv2 a:focus-visible,.dv2 button:focus-visible{outline:2px solid #4788ff;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.dv2 *{scroll-behavior:auto}}
 
