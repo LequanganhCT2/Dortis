@@ -2,8 +2,9 @@ import React,{memo,useLayoutEffect,useRef,useState} from 'react'
 import SilkFlowBackdrop from '../templates/SilkFlowBackdrop.jsx'
 import SilkStageBackdrop from '../templates/SilkStageBackdrop.jsx'
 import {rasterizeSilk} from './silkBitmap.js'
+import './silk-motion.css'
 const FLOW=new Set(['ice-blue','seafoam-white','silver-white','navy-white'])
-function PortfolioBackdrop({palette,layout,direction,onReady}){
+function PortfolioBackdrop({palette,layout,direction,onReady,motionPaused=false,device='desktop'}){
  const root=useRef(null),canvas=useRef(null),ready=useRef(onReady)
  ready.current=onReady
  const [size,setSize]=useState(null),[bitmap,setBitmap]=useState(false)
@@ -39,7 +40,7 @@ function PortfolioBackdrop({palette,layout,direction,onReady}){
   return()=>{active=false;controller.abort()}
  },[size,palette,layout,direction])
  const sceneHeight=size?Math.min(isFlow?28000:26000,Math.max(900,Math.round(size.height/Math.max(320,size.width)*1000))):6400
- return <div ref={root} className="dv2-silk-static" data-bitmap={bitmap?'ready':'fallback'} aria-hidden="true">
+ return <div ref={root} className="dv2-silk-static" data-bitmap={bitmap?'ready':'fallback'} data-motion={motionPaused?'paused':'slow'} data-motion-device={device} aria-hidden="true">
    <Backdrop palette={palette} layout={layout||'diagonal'} direction={direction||'down-right'} motionPaused sceneHeight={sceneHeight}/>
    <canvas ref={canvas} className="dv2-silk-bitmap"/>
  </div>

@@ -127,7 +127,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     return attachPageWheel(root.current)
   },[device,editor.publicPage,editor.studioActive,Boolean(editor.studio),Boolean(editor.onPublicSelect)])
   return <main ref={root} className="dv2" data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
-    <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady}/>
+    <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device}/>
     <SectionHeader ref={header} palette={palette.id} compact={device==='mobile'} initialIndex={Math.max(0,linkedIndex)}
       ariaLabel="Các khu vực Portfolio" items={sections.map(s=>({id:s.id,href:'#pt-'+s.id,label:s.label||s.title||s.id}))}
       onNavigate={(item,event)=>{event.preventDefault();jumpToPage(root.current,document.getElementById('pt-'+item.id))}}/>

@@ -54,7 +54,7 @@
 .dv2-layer[data-kind=image] [data-dv2-visual]{overflow:hidden}
 .dv2-silk-static,.dv2-silk-static > :is(.pt-silk-stage,.pt-flow-stage),.dv2-silk-bitmap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .dv2-silk-static{z-index:0}
-.dv2-silk-static *{animation:none!important;transition:none!important}
+.dv2-silk-static > :is(.pt-silk-stage,.pt-flow-stage),.dv2-silk-static > :is(.pt-silk-stage,.pt-flow-stage) *{animation:none!important;transition:none!important}
 .dv2-silk-bitmap{visibility:hidden}
 .dv2-silk-static[data-bitmap=ready] .dv2-silk-bitmap{visibility:visible}
 .dv2-silk-static[data-bitmap=ready] svg{visibility:hidden}
