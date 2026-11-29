@@ -1,29 +1,13 @@
-/* Inline relative offsets preserve wrapping. Only one body/note layer per
- * section sustains a short wave across at most twelve text units. */
-@keyframes dv2-description-enter{
- 0%{opacity:0;top:.18em}
- 65%{opacity:.95;top:-.12em}
- 100%{opacity:1;top:0}
+/* All description words participate, but the scheduler animates at most
+ * six units at once. Transform-only hops do not animate layout offsets. */
+.dv2-layer:is([data-reveal-role=body],[data-reveal-role=note]) [data-dv2-text-wave]{
+ display:inline-block;vertical-align:baseline;max-width:100%;overflow-wrap:anywhere;
 }
-@keyframes dv2-description-hop{
- 0%,14%,100%{top:0}
- 5%{top:-.14em}
- 10%{top:.035em}
-}
-.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:is([data-reveal-role=body],[data-reveal-role=note]) [data-dv2-text-unit]{
- position:relative;
- animation-name:dv2-description-enter;
- animation-duration:380ms;
-}
-.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-ambient-role=description] [data-dv2-text-wave]{
- animation:dv2-description-enter 380ms ease-out calc(var(--dv2-reveal-delay,0ms) + var(--dv2-text-delay,0ms)) backwards,
- dv2-description-hop 6s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms + var(--dv2-wave-delay,0ms)) infinite;
-}
+.dv2-layer:is([data-reveal-role=body],[data-reveal-role=note]) [data-dv2-motion-word]{white-space:nowrap}
 .dv2[data-reveal-mode=active] .dv2-page[data-page-exit] > .dv2-layer[data-reveal-order] [data-dv2-text-unit],
-.dv2[data-ambient-paused] .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=description] [data-dv2-text-wave]{
+.dv2[data-ambient-paused] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{
  animation-play-state:paused!important;
 }
-.dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within [data-dv2-text-unit]{animation:none!important}
 @media(prefers-reduced-motion:reduce){
  .dv2[data-reveal-mode=active] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] [data-dv2-text-unit]{animation:none!important}
 }

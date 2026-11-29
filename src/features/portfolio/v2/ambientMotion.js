@@ -1,5 +1,5 @@
 // Limit continuous movement to selected focal layers and one description.
-// The description wave is bounded to twelve text units.
+// The description scheduler visits all units in bounded batches.
 export function ambientLayers(layers){
  const chosen=new Map()
  for(const node of layers){

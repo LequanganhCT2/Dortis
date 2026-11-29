@@ -11,12 +11,16 @@ test('short descriptions animate complete Vietnamese graphemes without losing wh
  assert.equal(p[0].value,'Đ');assert.equal(p[1].value,'ẹ')
  assert.ok(p.some(x=>x.value==='e\u0323\u0302'))
 })
-test('ongoing description hop is limited to one layer and twelve units',()=>{
+test('description wave visits all text units with bounded animation batches',()=>{
  const a={dataset:{revealRole:'body'}},b={dataset:{revealRole:'note'}}
  assert.equal(ambientLayers([a,b]).get('description'),a)
  const css=read('description-motion.css')
- assert.match(read('AnimatedText.jsx'),/rank<12/)
- assert.match(css,/data-ambient-role=description/)
+ assert.doesNotMatch(read('AnimatedText.jsx'),/rank<12/)
+ assert.match(read('descriptionWave.js'),/WAVE_BATCH=6/)
+ assert.match(read('descriptionWave.js'),/cursor\+=batch.length/)
+ assert.match(read('AnimatedText.jsx'),/data-dv2-text-wave/)
+ assert.match(css,/data-dv2-text-wave/)
+ assert.doesNotMatch(css,/top:-?\.?\d+em|infinite/)
  assert.match(css,/data-page-exit/)
  assert.match(css,/data-ambient-paused/)
  assert.match(css,/prefers-reduced-motion/)
@@ -28,6 +32,8 @@ test('snow is sparse, decorative, active-only and stops on departure',()=>{
  assert.match(css,/data-reveal-active\]:not\(\[data-page-exit\]\)/)
  assert.match(css,/nth-child\(n\+6\)/)
  assert.match(css,/pointer-events:none/)
+ assert.match(css,/100cqh/)
+ assert.match(css,/height:var\(--snow-size\)/)
  assert.match(css,/prefers-reduced-motion/)
  assert.match(read('PortfolioV2.jsx'),/revealScope&&<Snowfall\/>/)
 })

@@ -19,6 +19,7 @@ import {attachFreeNavigation,jumpToPage} from './pageNavigation.js'
 import SectionHeader from '../../../shared/ui/section-header/SectionHeader.jsx'
 import {createSectionReveal} from './sectionReveal.js'
 import {attachAmbientVisibility} from './ambientMotion.js'
+import {attachDescriptionWave} from './descriptionWave.js'
 import './portfolio-v2.css'
 import './section-reveal.css'
 import './section-transition.css'
@@ -140,15 +141,16 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     if(!root.current)return
     const reveal=createSectionReveal(root.current)
     const detachAmbient=attachAmbientVisibility(root.current,document)
+    const descriptionWave=attachDescriptionWave(root.current,document)
     const controller=attachFreeNavigation(root.current,{
       enabled:revealEnabled,
       pageWheel:revealEnabled&&device==='desktop',
       onActive:index=>header.current?.setActiveIndex(index),
-      onReveal:(index,outgoing)=>reveal.activate(index,revealEnabled,outgoing),
+      onReveal:(index,outgoing)=>{reveal.activate(index,revealEnabled,outgoing);descriptionWave.activate(index,revealEnabled)},
       onExitEnd:page=>reveal.finishExit(page)
     })
     navigation.current=controller
-    return()=>{navigation.current=null;controller.dispose();reveal.clear();detachAmbient()}
+    return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachAmbient()}
   },[sectionKey,device,revealEnabled])
   return <main ref={root} className="dv2" data-reveal-mode={revealScope?'active':undefined} data-device={device} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device}/>
