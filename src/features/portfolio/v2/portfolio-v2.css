@@ -7,7 +7,7 @@
 .dv2-nav a{color:inherit;display:flex;gap:.6rem;align-items:center;white-space:nowrap;text-decoration:none;font-size:.8rem;opacity:.65;padding:.5rem 0;border-bottom:2px solid transparent}
 .dv2-nav a[aria-current]{opacity:1;border-color:var(--dv2-accent)}
 .dv2-nav a span{font-size:.65rem;letter-spacing:.12em}
-.dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:transparent;z-index:1;overflow:clip}
+.dv2-page{position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:16/9;min-height:0;scroll-margin-top:5rem;background:transparent;z-index:1;overflow:visible}
 .dv2-layer{position:absolute;min-width:0;transform-origin:center;overflow:visible}
 .dv2-layer[data-kind=image]:not([data-editable]){pointer-events:none}
 .dv2-layer[data-editable]{touch-action:none;cursor:move}
@@ -74,3 +74,11 @@
 
 /* Static, editable calligraphic preset for newly created nicknames. */
 .dv2-layer[data-script-nickname] [data-dv2-visual] > :is(h2,p,small,a){font-family:'Dancing Script',cursive;font-size:clamp(24px,4.5cqw,76px);font-weight:400;line-height:1.25;letter-spacing:0}
+
+/* Free-position artboard: the page edge must not crop layers or edit handles.
+   A selected page paints above adjacent artboards while editing, below navigation.
+   Image cropping remains local to its own visual wrapper. */
+.dv2-page:has(>.dv2-layer[data-selected][data-editable]){z-index:2}
+.dv2-layer:not([data-kind=image]) [data-dv2-visual]{overflow:visible}
+.dv2-layer[data-text-id] [data-dv2-visual]{height:auto}
+.dv2-layer[data-text-id] [data-dv2-visual]>:is(h2,p,small,a){overflow:visible}
