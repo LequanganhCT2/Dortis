@@ -1,23 +1,56 @@
-/* Section-only entrance. Never animate the page, photo crop, or background.
- * Normal rendering is the fallback: no content is hidden before activation. */
+/* Cinematic burst: animate only the current section's visual wrappers.
+ * No changes to saved positions, image crop transforms, or background. */
+@keyframes dv2-title-burst{
+ 0%{opacity:0;transform:translateY(44px) scale(.76)}
+ 62%{opacity:1;transform:translateY(-5px) scale(1.035)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes dv2-nickname-sweep{
+ 0%{opacity:0;transform:translateX(-38px) rotate(-3deg) scale(.88)}
+ 72%{opacity:1;transform:translateX(3px) rotate(.4deg) scale(1.015)}
+ 100%{opacity:1;transform:none}
+}
+@keyframes dv2-subtitle-burst{
+ 0%{opacity:0;transform:translateX(32px) translateY(12px) scale(.92)}
+ 75%{opacity:1;transform:translateX(-2px)}
+ 100%{opacity:1;transform:none}
+}
 @keyframes dv2-block-enter{
- from{opacity:0;transform:translateY(12px)}
- to{opacity:1;transform:translateY(0)}
+ 0%{opacity:0;transform:translateY(30px)}
+ 100%{opacity:1;transform:none}
 }
 @keyframes dv2-photo-enter{
- from{opacity:0}
- to{opacity:1}
+ 0%{opacity:0;transform:translateY(38px) scale(.82)}
+ 70%{opacity:1;transform:translateY(-4px) scale(1.025)}
+ 100%{opacity:1;transform:none}
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
- animation:dv2-block-enter 420ms cubic-bezier(.22,.61,.36,1) var(--dv2-reveal-delay,0ms) backwards;
+ animation:dv2-block-enter 580ms cubic-bezier(.22,.75,.25,1) var(--dv2-reveal-delay,0ms) backwards;
+}
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role=title] > [data-dv2-visual]{
+ animation-name:dv2-title-burst;animation-duration:780ms;
+}
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role=eyebrow] > [data-dv2-visual]{
+ animation-name:dv2-nickname-sweep;animation-duration:700ms;
+}
+.dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role^=subtitle] > [data-dv2-visual]{
+ animation-name:dv2-subtitle-burst;animation-duration:640ms;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-kind=image] > [data-dv2-visual]{
- animation-name:dv2-photo-enter;
+ animation-name:dv2-photo-enter;animation-duration:680ms;
+}
+/* Mobile still receives the burst, with tighter travel and no overshoot. */
+@keyframes dv2-mobile-burst{
+ from{opacity:0;transform:translateY(24px) scale(.91)}
+ to{opacity:1;transform:none}
+}
+.dv2[data-device=mobile] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
+ animation-name:dv2-mobile-burst;animation-duration:520ms;
 }
 /* Keyboard focus never waits for decorative animation. */
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within > [data-dv2-visual]{
  animation:none;
 }
 @media(prefers-reduced-motion:reduce){
- .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{animation:none}
+ .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{animation:none!important}
 }
