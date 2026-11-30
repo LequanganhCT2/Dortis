@@ -42,3 +42,6 @@
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer [data-dv2-text-unit]{
  animation:none!important;
 }
+
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > .dv2-links,
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > .dv2-layer:not([data-kind=image]){pointer-events:auto}

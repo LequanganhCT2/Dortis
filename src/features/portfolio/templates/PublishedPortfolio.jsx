@@ -88,7 +88,7 @@ export default function PublishedPortfolio(){
   const [loading,setLoading]=useState(true)
   const [readyBackdrop,setReadyBackdrop]=useState('')
   const [error,setError]=useState('')
-  const [viewport,setViewport]=useState(()=>viewportVariant(window.innerWidth))
+  const [viewport,setViewport]=useState(()=>viewportVariant(window.innerWidth,window.matchMedia('(pointer: coarse)').matches))
 
   const studioSession=useStudioSession({supabase,id,admin,publication,publishedAt,urls,setPublication,setPublishedAt,setUrls,setSaveState,setSaveNotice})
   const variant=studioSession.active&&deviceOverride?deviceOverride:viewport
@@ -102,7 +102,7 @@ export default function PublishedPortfolio(){
   },[])
 
   useEffect(()=>{
-    const change=()=>setViewport(viewportVariant(window.innerWidth))
+    const change=()=>setViewport(viewportVariant(window.innerWidth,window.matchMedia('(pointer: coarse)').matches))
     window.addEventListener('resize',change,{passive:true})
     return ()=>window.removeEventListener('resize',change)
   },[])

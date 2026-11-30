@@ -4,7 +4,7 @@ import {subtitleNumber} from './textRoles.js'
 export const COMPACT_MODE_KEY='layout/mobile'
 export const COMPACT_MODE_RULE='.dv2[data-device="mobile"]{--dv2-layout-mode:manual;}'
 export const compactLayoutMode=records=>records?.[COMPACT_MODE_KEY]?.mode==='manual'?'manual':'auto'
-export const viewportVariant=width=>width<=680?'mobile':width<=1024?'tablet':'desktop'
+export const viewportVariant=(width,touch=false)=>width<=680?'mobile':width<=1024||(touch&&width<=1366)?'tablet':'desktop'
 export function compactTextStyle(design,role,scriptNickname=false){
  const style=textDesignStyle(design)
  const title=role==='title',heading=title||subtitleNumber(role)>0,nickname=role==='eyebrow'
@@ -17,7 +17,10 @@ export function compactTextStyle(design,role,scriptNickname=false){
 // packed in consecutive runs without crossing a text block.
 export function compactOrder(entries){
  const sorted=entries.map((entry,index)=>({...entry,index})).sort((a,b)=>{
-  const rank=e=>e.role==='title'||e.role==='eyebrow'?0:1
+  const rank=e=>{
+   const id=e.item?.id||e.id
+   return (e.role==='title'||e.role==='eyebrow')&&(id==='title'||id==='eyebrow'||(e.y||0)<=30)?0:1
+  }
   return rank(a)-rank(b)||Math.round((a.y||0)/5)-Math.round((b.y||0)/5)||(a.x||0)-(b.x||0)||a.index-b.index
  })
  for(let i=0;i<sorted.length;){

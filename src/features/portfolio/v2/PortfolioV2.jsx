@@ -112,7 +112,7 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   }
   if(device==='mobile')Object.assign(style,mobileLayerStyle(p,kind))
   const role=layerRole(item,section.id,editor.frameRecords)||'body'
-  if(autoResponsive)Object.assign(style,{left:'auto',top:'auto',margin:0,width:undefined,height:kind==='shape'?'12px':undefined,aspectRatio:frame?String(frame.ratio):undefined,zIndex:undefined})
+  if(autoResponsive)Object.assign(style,{left:'auto',top:'auto',marginLeft:0,marginTop:0,width:undefined,height:kind==='shape'?'12px':undefined,aspectRatio:frame?String(frame.ratio):undefined,zIndex:undefined})
   const textStyle=autoResponsive?compactTextStyle(textDesign,role,item.textRole==='eyebrow'):textDesignStyle(textDesign)
   const animateText=Boolean(textLayer&&text&&!editing&&editor.publicPage&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
   const textContent=animateText?<AnimatedText text={text} role={role} font={textDesign?.font} scriptNickname={item.textRole==='eyebrow'&&role==='eyebrow'}/>:text

@@ -40,3 +40,11 @@ test('auto responsive renderer uses grid flow, desktop crop and visible native s
  assert.match(published,/variant==='desktop'\?'desktop':'mobile'/)
  assert.match(read('templates/StudioPanel.jsx'),/Tự động theo Desktop/)
 })
+
+test('later custom title remains between photo groups and landscape tablets stay compact',()=>{
+ const items=[{id:'title',role:'title',y:15},{id:'a',role:'image',y:30},{id:'gala-heading',role:'title',y:55},{id:'b',role:'image',y:75}]
+ assert.deepEqual(compactOrder(items).map(e=>e.id),['title','a','gala-heading','b'])
+ assert.equal(viewportVariant(1180,true),'tablet')
+ assert.equal(viewportVariant(1366,true),'tablet')
+ assert.equal(viewportVariant(1180,false),'desktop')
+})
