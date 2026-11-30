@@ -21,6 +21,7 @@ export function createSectionReveal(root){
  function reset(page){
   if(!page)return
   page.removeAttribute('data-reveal-active')
+  page.removeAttribute('data-direct-arrival')
   for(const node of page.querySelectorAll('[data-reveal-order]')){
    node.removeAttribute('data-reveal-order')
    node.removeAttribute('data-ambient-role')

@@ -1,0 +1,23 @@
+/* Single viewport veil: header stays visible; no layout/scroll animation. */
+.dv2-direct-veil{
+ position:fixed;inset:0;z-index:90;pointer-events:none;
+ background:var(--dv2-bg,#210c13);opacity:0;
+}
+.dv2[data-direct-phase=depart] > .dv2-direct-veil{
+ opacity:1;transition:opacity 110ms cubic-bezier(.4,0,.8,1);
+}
+.dv2[data-direct-phase=arrive] > .dv2-direct-veil{
+ opacity:0;transition:opacity 230ms cubic-bezier(.15,.75,.3,1);
+}
+/* The veil supplies the entrance as a whole; dense galleries do not wait
+ * for staggered layers. Keep this marker until leaving the section. */
+.dv2[data-reveal-mode=active][data-device] > .dv2-page[data-direct-arrival][data-reveal-active]:not([data-page-exit]) > :is(.dv2-layer,.dv2-links),
+.dv2[data-reveal-mode=active][data-device] > .dv2-page[data-direct-arrival][data-reveal-active]:not([data-page-exit]) > .dv2-layer > [data-dv2-visual],
+.dv2[data-reveal-mode=active][data-device] > .dv2-page[data-direct-arrival][data-reveal-active]:not([data-page-exit]) > .dv2-layer [data-dv2-text-unit]{
+ animation:none!important;
+}
+.dv2[data-direct-phase] .dv2-silk-static *,
+.dv2[data-direct-phase] .dv2-snow-track{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ .dv2-direct-veil{display:none}
+}

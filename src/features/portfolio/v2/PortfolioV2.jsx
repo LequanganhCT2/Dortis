@@ -34,6 +34,7 @@ import {attachMotionBudget} from './motionBudget.js'
 import './motion-budget.css'
 import {compactLayoutMode,compactTextStyle,compactOrder} from './responsiveLayout.js'
 import './responsive-layout.css'
+import './direct-page-transition.css'
 
 const pct=v=>Number(v||0)+'%'
 function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFrame,autoResponsive=false,singlePhoto=false,identityPart}){
@@ -160,8 +161,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       pageWheel:revealEnabled&&device==='desktop',
       isolatedPages:autoResponsive&&revealEnabled,
       onActive:index=>header.current?.setActiveIndex(index),
-      onReveal:(index,outgoing)=>{reveal.activate(index,revealEnabled,outgoing);descriptionWave.activate(index,revealEnabled)},
-      onExitEnd:page=>reveal.finishExit(page)
+      onReveal:(index,outgoing)=>{reveal.activate(index,revealEnabled,outgoing);descriptionWave.activate(index,revealEnabled)}
     })
     navigation.current=controller
     return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachPhoto();detachBudget();detachAmbient()}
@@ -196,6 +196,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
         {links.length>0&&<div className="dv2-links">{links.map(link=><a key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}</div>}
       </section>
     })}
+    {revealScope&&<div className="dv2-direct-veil" aria-hidden="true"/>}
     <footer className="dv2-footer">{view?.artistName}</footer>
   </main>
 }

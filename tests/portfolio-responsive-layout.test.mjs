@@ -64,8 +64,8 @@ test('compact pages reserve a viewport, clip their own content and show only act
  assert.match(css,/data-identity-part=nickname/)
  assert.match(page,/isolatedPages:autoResponsive&&revealEnabled/)
  assert.match(nav,/strict:pageWheel\|\|isolatedPages/)
- assert.match(nav,/skipNativeExit:isolatedPages/)
- assert.match(nav,/behavior==='smooth'&&\(pageWheel\|\|isolatedPages\)/)
+ assert.match(nav,/createDirectPageTransition\(/)
+ assert.match(nav,/scroll:top=>window.scrollTo\(\{top,behavior:'instant'\}\)/)
 })
 
 test('compact arrivals fade slowly without reviving inactive or outgoing sections',()=>{
