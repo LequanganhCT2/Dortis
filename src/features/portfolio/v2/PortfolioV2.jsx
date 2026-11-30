@@ -29,6 +29,7 @@ import './description-motion.css'
 import './snowfall.css'
 import './image-frame.css'
 import './photo-interaction.css'
+import {attachPhotoFocus} from './photoFocus.js'
 import {compactLayoutMode,compactTextStyle,compactOrder} from './responsiveLayout.js'
 import './responsive-layout.css'
 
@@ -118,7 +119,8 @@ function Layer({item,section,device,urls,content,scene,editor,photoCount,autoFra
   const animateText=Boolean(textLayer&&text&&!editing&&editor.publicPage&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
   const textContent=animateText?<AnimatedText text={text} role={role} font={textDesign?.font} scriptNickname={item.textRole==='eyebrow'&&role==='eyebrow'}/>:text
   const crop=optimizedSrc?{objectFit:'fill',transform:'none'}:autoResponsive&&frame?{objectFit:'cover',objectPosition:pct(p.cropX)+' '+pct(p.cropY),transform:p.zoom===1?'none':'scale('+p.zoom+')',transformOrigin:pct(p.cropX)+' '+pct(p.cropY)}:frame?{objectFit:'cover',objectPosition:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')',transform:p.zoom===1?'none':preview?'scale('+p.zoom+')':'scale(var(--df-zoom,'+p.zoom+'))',transformOrigin:preview?pct(p.cropX)+' '+pct(p.cropY):'var(--df-cropX,'+pct(p.cropX)+') var(--df-cropY,'+pct(p.cropY)+')'}:undefined
-  return <div ref={ref} className="dv2-layer" data-reveal-role={!editing&&kind!=='shape'&&(kind==='image'?Boolean(src):Boolean(text))?layerRole(item,section.id,editor.frameRecords)||'body':undefined} data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-identity-part={autoResponsive?identityPart:undefined} data-single-photo={autoResponsive&&singlePhoto?true:undefined} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
+  const photoPreview=Boolean(framed&&src&&!editing&&editor.publicPage&&!editor.studioActive&&!editor.studio&&!editor.onPublicSelect)
+  return <div ref={ref} className="dv2-layer" data-photo-preview={photoPreview?true:undefined} role={photoPreview?'button':undefined} tabIndex={photoPreview?0:undefined} aria-label={photoPreview?'Xem ảnh lớn'+(asset.alt?' · '+asset.alt:''):undefined} data-reveal-role={!editing&&kind!=='shape'&&(kind==='image'?Boolean(src):Boolean(text))?layerRole(item,section.id,editor.frameRecords)||'body':undefined} data-script-nickname={textLayer&&item.textRole==='eyebrow'&&layerRole(item,section.id,editor.frameRecords)==='eyebrow'?true:undefined} data-text-section={textLayer?section.id:undefined} data-text-id={textLayer?key:undefined} data-frame-section={frame?section.id:undefined} data-frame-id={frame?key:undefined} data-frame-crop={frameEditing&&cropMode?true:undefined} data-kind={kind} data-identity-part={autoResponsive?identityPart:undefined} data-single-photo={autoResponsive&&singlePhoto?true:undefined} data-selected={active||undefined} data-editable={editing||undefined} data-pt-public-selected={!custom&&active?'true':undefined} data-studio-text-id={custom&&isStudioText(kind)?key:undefined} style={style}
     onClick={editing?select:undefined} onDoubleClick={editing?begin:undefined} onPointerDown={editing?start:undefined} onPointerMove={editing?move:undefined} onPointerUp={editing?e=>finish(e,true):undefined} onPointerCancel={editing?e=>finish(e,false):undefined} onLostPointerCapture={editing?e=>finish(e,false):undefined}>
     <div data-dv2-visual="">
       {kind==='image'?(src?<img src={src} alt={asset.alt||''} draggable={false} loading={item.loading||"lazy"} fetchPriority={item.priority?"high":item.fetchPriority||"auto"} decoding="async" style={crop}/>:<span>{adminPreview&&editor.onUploadImage?<label>Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)editor.onUploadImage(Number(key.slice(6)),file)}}/></label>:'Chưa có ảnh'}</span>):kind==='shape'?null:textEditing?<textarea autoFocus aria-label="Nội dung" defaultValue={text} onPointerDown={e=>e.stopPropagation()} onBlur={e=>{if(custom){editor.studio.patch(section.id,key,{text:e.target.value});setInline(false)}else{editor.onDirectTextChange?.(section.id,key,e.target.value);editor.onDirectTextFinish?.()}}}/>:kind==='button'&&!editing&&safeStudioHref(item.href)?<a href={safeStudioHref(item.href)} style={textStyle}>{textContent}</a>:<Tag style={textStyle}>{textContent||'＋ Thêm nội dung'}</Tag>}
@@ -148,6 +150,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     if(!root.current)return
     const reveal=createSectionReveal(root.current)
     const detachAmbient=attachAmbientVisibility(root.current,document)
+    const detachPhoto=revealEnabled?attachPhotoFocus(root.current,document):()=>{}
     const descriptionWave=attachDescriptionWave(root.current,document)
     const controller=attachFreeNavigation(root.current,{
       enabled:revealEnabled,
@@ -158,7 +161,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       onExitEnd:page=>reveal.finishExit(page)
     })
     navigation.current=controller
-    return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachAmbient()}
+    return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachPhoto();detachAmbient()}
   },[sectionKey,device,revealEnabled,autoResponsive])
   return <main ref={root} className="dv2" data-reveal-mode={revealScope?'active':undefined} data-device={device} data-responsive={autoResponsive?"auto":undefined} data-compact-variant={device==="mobile"?compactVariant:undefined} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device} svgMotion={revealScope&&device==='desktop'}/>

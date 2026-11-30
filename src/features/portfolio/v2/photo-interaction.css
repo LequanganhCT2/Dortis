@@ -1,21 +1,21 @@
-/* The original image layer is the stable hit target. Scale only the
- * visual wrapper; the image's crop transform and saved layer stay intact.
- * No mousemove listeners, no reflow, no touch hover or Studio interference. */
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .dv2[data-device=desktop][data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-layer[data-kind=image]:not([data-editable]):has(> [data-dv2-visual] > img){
-  pointer-events:auto;
- }
- .dv2[data-device=desktop][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-kind=image]:not([data-editable]) > [data-dv2-visual]{
-  pointer-events:none;
-  scale:1;
-  transform-origin:center center;
-  transition:scale 620ms cubic-bezier(.22,1,.36,1);
- }
- .dv2[data-device=desktop][data-reveal-mode=active]:not([data-scroll-moving]):not([data-ambient-paused]) > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-layer[data-kind=image]:not([data-editable]):has(> [data-dv2-visual] > img):hover{
-  z-index:30!important;
- }
- .dv2[data-device=desktop][data-reveal-mode=active]:not([data-scroll-moving]):not([data-ambient-paused]) > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-layer[data-kind=image]:not([data-editable]):has(> [data-dv2-visual] > img):hover > [data-dv2-visual]{
-  scale:1.075;
-  transition-duration:420ms;
- }
+/* Public-only photo focus: the document layout and crop stay untouched. */
+.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > .dv2-layer[data-photo-preview]:not([data-editable]){
+ pointer-events:auto;cursor:zoom-in;
 }
+.dv2 [data-photo-focused-source]{visibility:hidden!important}
+.dv2[data-photo-focus] .dv2-silk-static *,
+.dv2[data-photo-focus] .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+.dv2[data-photo-focus] .dv2-layer[data-ambient-role] > [data-dv2-visual]::before,
+.dv2[data-photo-focus] .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
+ animation-play-state:paused!important;
+}
+.dv2-photo-focus{
+ position:fixed;inset:0;z-index:2147483000;isolation:isolate;
+ touch-action:none;outline:none;overflow:hidden;
+}
+.dv2-photo-focus-shade{position:absolute;inset:0;background:rgba(5,5,8,.92);cursor:zoom-out}
+.dv2-photo-focus-frame{
+ position:absolute;transform-origin:0 0;overflow:hidden;
+ background:transparent;box-shadow:0 12px 48px #0008;
+}
+.dv2-photo-focus-frame img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
