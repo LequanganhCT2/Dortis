@@ -5,7 +5,7 @@ import {compactLayoutMode,COMPACT_MODE_KEY,compactOrder,compactTextStyle,viewpor
 import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from '../src/features/portfolio/v2/imageFrameModel.js'
 const read=p=>readFileSync(new URL('../src/features/portfolio/'+p,import.meta.url),'utf8')
 test('phone tablet desktop classification and automatic mode default',()=>{
- assert.deepEqual([390,680,681,768,1024,1025,1440].map(viewportVariant),['mobile','mobile','tablet','tablet','tablet','desktop','desktop'])
+ assert.deepEqual([390,680,681,768,1024,1025,1440].map(width=>viewportVariant(width)),['mobile','mobile','tablet','tablet','tablet','desktop','desktop'])
  assert.equal(compactLayoutMode({}),'auto')
 })
 test('compact manual mode roundtrips without removing existing per-device records',()=>{
