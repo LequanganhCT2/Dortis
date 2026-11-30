@@ -7,24 +7,25 @@ function harness(){
  const motion=createFastPageScroll({position:()=>y,write:v=>{y=v},viewport:()=>800,now:()=>time,requestFrame:fn=>{frames.set(++id,fn);return id},cancelFrame:key=>frames.delete(key),onFinish:()=>finished++})
  return {motion,frames,get y(){return y},get finished(){return finished},tick(ms){time+=ms;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(time))}}
 }
-test('page scroll has decisive bounded durations and no overshoot',()=>{
- assert.equal(pageScrollDuration(800,800),240)
- assert.equal(pageScrollDuration(4800,800),340)
- assert.equal(pageScrollDuration(0,800),180)
+test('page scroll has gentle bounded durations and no overshoot',()=>{
+ assert.equal(pageScrollDuration(800,800),480)
+ assert.equal(pageScrollDuration(4800,800),720)
+ assert.equal(pageScrollDuration(0,800),360)
  assert.equal(pageScrollEase(0),0);assert.equal(pageScrollEase(1),1)
- assert.ok(pageScrollEase(.5)>.8)
+ assert.equal(pageScrollEase(.5),.5)
+ assert.ok(pageScrollEase(.1)<.1);assert.ok(pageScrollEase(.9)>.9)
 })
-test('single page arrives exactly at requested position in 240ms',()=>{
+test('single page arrives exactly at requested position in 480ms',()=>{
  const h=harness();h.motion.start(800)
- h.tick(120);assert.ok(h.y>640&&h.y<800);assert.equal(h.finished,0)
- h.tick(120);assert.equal(h.y,800);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
+ h.tick(240);assert.equal(h.y,400);assert.equal(h.finished,0)
+ h.tick(240);assert.equal(h.y,800);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
 })
 test('rapid new destinations cancel the old motion and reverse from actual position',()=>{
  const h=harness();h.motion.start(800);h.tick(60)
  const actual=h.y
  h.motion.start(3200);assert.equal(h.y,actual);h.tick(80)
  const next=h.y
- h.motion.start(0);assert.equal(h.y,next);h.tick(340)
+ h.motion.start(0);assert.equal(h.y,next);h.tick(720)
  assert.equal(h.y,0);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
 })
 test('disposal cancels pending frames without changing position',()=>{

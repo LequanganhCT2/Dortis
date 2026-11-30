@@ -53,3 +53,18 @@
 
 .dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-links,
 .dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer:not([data-kind=image]){pointer-events:auto}
+
+/* Compact pages retain the single-active-page boundary. The incoming
+ * content fades together, with no outgoing layer or moving background. */
+@keyframes dv2-compact-page-arrive{
+ from{opacity:.25;transform:translate3d(0,6px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > :is(.dv2-layer,.dv2-links){
+ animation:dv2-compact-page-arrive 720ms cubic-bezier(.22,.65,.25,1) both!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active]:not([data-page-exit]) > :is(.dv2-layer,.dv2-links){
+  animation:none!important;
+ }
+}

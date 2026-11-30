@@ -78,7 +78,7 @@ test('footer and short sections resolve the same active index as navigation',()=
 test('desktop wheel steps without a lock; mobile and editor stay native',()=>{
  const read=p=>readFileSync(new URL('../src/features/portfolio/v2/'+p,import.meta.url),'utf8')
  const css=read('section-transition.css'),nav=read('pageNavigation.js'),jsx=read('PortfolioV2.jsx')
- assert.match(css,/180ms/);assert.match(css,/scale\(\.86\)/)
+ assert.match(css,/320ms/);assert.match(css,/scale\(\.94\)/)
  assert.match(nav,/addEventListener\('wheel',wheel,\{passive:!pageWheel\}\)/)
  assert.match(nav,/wheelDestination\(current,target,steps,sections.length\)/)
  assert.doesNotMatch(nav,/transition.busy|data-page-transition/)
@@ -101,4 +101,11 @@ test('skipped intermediate pages never receive an exit or become visible',()=>{
  assert.ok(!h.events.some(e=>e[0]==='reveal'&&e[1]===2))
  h.setY(3500);h.t.activate(5)
  assert.ok(h.pages.every(p=>p.attrs.size===0))
+})
+
+test('desktop exit duration matches the softer CSS fade',()=>{
+ const css=readFileSync(new URL('../src/features/portfolio/v2/section-transition.css',import.meta.url),'utf8')
+ assert.equal(EXIT_MS,320)
+ assert.ok(css.includes('dv2-page-exit-down '+EXIT_MS+'ms'))
+ assert.ok(HEADER_TIMEOUT_MS>720)
 })

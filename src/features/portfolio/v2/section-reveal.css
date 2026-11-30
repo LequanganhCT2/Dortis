@@ -31,19 +31,19 @@
  100%{opacity:1;transform:none}
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
- animation:dv2-block-enter 580ms cubic-bezier(.22,.75,.25,1) var(--dv2-reveal-delay,0ms) backwards;
+ animation:dv2-block-enter 760ms cubic-bezier(.22,.75,.25,1) var(--dv2-reveal-delay,0ms) backwards;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role=title] > [data-dv2-visual]{
- animation-name:dv2-title-burst;animation-duration:780ms;
+ animation-name:dv2-title-burst;animation-duration:920ms;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role=eyebrow] > [data-dv2-visual]{
- animation-name:dv2-nickname-sweep;animation-duration:700ms;
+ animation-name:dv2-nickname-sweep;animation-duration:850ms;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role^=subtitle] > [data-dv2-visual]{
- animation-name:dv2-subtitle-burst;animation-duration:640ms;
+ animation-name:dv2-subtitle-burst;animation-duration:800ms;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-kind=image] > [data-dv2-visual]{
- animation-name:dv2-photo-enter;animation-duration:680ms;
+ animation-name:dv2-photo-enter;animation-duration:840ms;
 }
 /* Mobile still receives the burst, with tighter travel and no overshoot. */
 @keyframes dv2-mobile-burst{
@@ -51,7 +51,7 @@
  to{opacity:1;transform:none}
 }
 .dv2[data-device=mobile] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
- animation-name:dv2-mobile-burst;animation-duration:520ms;
+ animation-name:dv2-mobile-burst;animation-duration:720ms;
 }
 /* Keyboard focus never waits for decorative animation. */
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order]:focus-within > [data-dv2-visual]{

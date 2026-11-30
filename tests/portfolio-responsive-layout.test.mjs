@@ -66,3 +66,12 @@ test('compact pages reserve a viewport, clip their own content and show only act
  assert.match(nav,/strict:pageWheel\|\|isolatedPages/)
  assert.match(nav,/if\(isolatedPages\)\{[\s\S]*?transition.activate\(index\);return/)
 })
+
+test('compact arrivals fade slowly without reviving inactive or outgoing sections',()=>{
+ const css=read('v2/responsive-layout.css')
+ assert.match(css,/@keyframes dv2-compact-page-arrive/)
+ assert.match(css,/\.dv2-page\[data-reveal-active\]:not\(\[data-page-exit\]\) > :is\(\.dv2-layer,\.dv2-links\)\{\s*animation:dv2-compact-page-arrive 720ms/)
+ assert.match(css,/prefers-reduced-motion:reduce/)
+ assert.match(css,/from\{opacity:\.25;transform:translate3d\(0,6px,0\)\}/)
+ assert.match(css,/\.dv2-page:not\(\[data-reveal-active\]\) > :is\(\.dv2-layer,\.dv2-links\)\{\s*visibility:hidden;opacity:0/)
+})

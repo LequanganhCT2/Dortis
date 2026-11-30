@@ -1,12 +1,12 @@
-// Short, interruptible desktop page scroll. One position write per frame;
+// Smooth, interruptible desktop page scroll. One position write per frame;
 // no layer animation or layout measurement inside the motion loop.
 export function pageScrollDuration(distance,viewport){
  const pages=Math.abs(distance)/Math.max(1,viewport)
- return Math.round(Math.min(340,Math.max(180,180+pages*60)))
+ return Math.round(Math.min(720,Math.max(360,360+pages*120)))
 }
 export function pageScrollEase(t){
  const progress=Math.max(0,Math.min(1,t))
- return 1-Math.pow(1-progress,3)
+ return progress*progress*(3-2*progress)
 }
 export function createFastPageScroll({position,write,viewport,now,requestFrame,cancelFrame,onFinish}){
  let frame=null,generation=0
