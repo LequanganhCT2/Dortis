@@ -65,6 +65,16 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
   reducedMotion:()=>!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
   onActive,onReveal,onExitEnd
  })
+ // Freeze only the costly independent SVG animations while the viewport
+ // moves; resume their current phase, never swap or reload the backdrop.
+ let settleTimer=null
+ function scrolling(){
+  if(!enabled)return
+  if(!root.hasAttribute('data-scroll-moving'))root.setAttribute('data-scroll-moving','')
+  clearTimeout(settleTimer)
+  settleTimer=setTimeout(()=>root.removeAttribute('data-scroll-moving'),160)
+ }
+ window.addEventListener('scroll',scrolling,{passive:true})
  const detach=attachActivePage(root,index=>transition.activate(index),{everyScroll:true,strict:pageWheel||isolatedPages})
  const interrupt=()=>transition.interrupt()
  const step=createWheelStepper()
@@ -97,6 +107,7 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
  return {
   navigate,
   dispose(){
+   clearTimeout(settleTimer);root.removeAttribute('data-scroll-moving');window.removeEventListener('scroll',scrolling)
    detach();root.removeEventListener('wheel',wheel);root.removeEventListener('touchstart',interrupt)
    window.removeEventListener('keydown',keyboard);motion.cancel();transition.clear()
   }
@@ -107,25 +118,31 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
 export function attachActivePage(root,onActive,{everyScroll=false,strict=false}={}){
  const sections=pages(root)
  if(!sections.length)return ()=>{}
- let frame=0,active=-1
+ let frame=0,active=-1,tops=[],headerHeight=0,viewport=0,end=0,needsMeasure=true
+ function measure(){
+  const y=window.scrollY
+  headerHeight=offset(root);viewport=window.innerHeight;end=limit()
+  tops=sections.map(section=>section.getBoundingClientRect().top+y)
+  needsMeasure=false
+ }
  function update(){
   frame=0
-  const headerHeight=offset(root)
-  const marker=headerHeight+(strict?10:Math.max(10,(window.innerHeight-headerHeight)*.22))
-  let lo=0,hi=sections.length-1
-  while(lo<=hi){const mid=(lo+hi)>>1;if(sections[mid].getBoundingClientRect().top<=marker)lo=mid+1;else hi=mid-1}
-  const end=limit()
-  const index=end>0&&window.scrollY>=end-2?sections.length-1:Math.max(0,hi)
+  if(needsMeasure)measure()
+  const y=window.scrollY
+  const marker=y+headerHeight+(strict?10:Math.max(10,(viewport-headerHeight)*.22))
+  const index=end>0&&y>=end-2?sections.length-1:activePageIndex(tops,marker)
   if(index===active&&!everyScroll)return
   active=index;onActive?.(index)
  }
  function schedule(){if(!frame)frame=requestAnimationFrame(update)}
+ function invalidate(){needsMeasure=true;schedule()}
  update()
  window.addEventListener('scroll',schedule,{passive:true})
- window.addEventListener('resize',schedule,{passive:true})
- const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(schedule)
+ window.addEventListener('resize',invalidate,{passive:true})
+ const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(invalidate)
  observer?.observe(root)
+ for(const section of sections)observer?.observe(section)
  const header=root.querySelector('[data-dortis-header]')
  if(header)observer?.observe(header)
- return()=>{window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);observer?.disconnect();if(frame)cancelAnimationFrame(frame)}
+ return()=>{window.removeEventListener('scroll',schedule);window.removeEventListener('resize',invalidate);observer?.disconnect();if(frame)cancelAnimationFrame(frame)}
 }

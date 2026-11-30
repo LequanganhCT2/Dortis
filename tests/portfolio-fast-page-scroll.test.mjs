@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pageScrollDuration,pageScrollEase,createFastPageScroll} from '../src/features/portfolio/v2/fastPageScroll.js'
+import {pageScrollDuration,pageScrollEase,pageScrollSample,createFastPageScroll} from '../src/features/portfolio/v2/fastPageScroll.js'
 function harness(){
  let y=0,time=0,id=0,finished=0
  const frames=new Map()
@@ -39,4 +39,21 @@ test('smootherstep has a clear slow-fast-slow speed profile',()=>{
  assert.ok(speed(.49)>speed(.08)*5)
  assert.ok(speed(.49)>speed(.9)*5)
  assert.ok(Math.abs(speed(.08)-speed(.9))<1e-12)
+})
+
+test('retargeting retains forward momentum instead of restarting the easing curve',()=>{
+ const h=harness();h.motion.start(800);h.tick(290)
+ const before=h.y
+ h.motion.start(1600);h.tick(16)
+ assert.ok(h.y-before>20)
+ h.tick(820);assert.equal(h.y,1600);assert.equal(h.finished,1)
+})
+test('retarget interpolation preserves initial slope and settles exactly at zero terminal velocity',()=>{
+ assert.equal(pageScrollSample(0,1.2).slope,1.2)
+ assert.equal(pageScrollSample(1,1.2).slope,0)
+ assert.equal(pageScrollSample(1,-.6).progress,1)
+ for(let i=0;i<=100;i++){
+  const p=pageScrollSample(i/100,1.8)
+  assert.ok(p.slope>=-1e-12&&p.progress>=0&&p.progress<=1)
+ }
 })

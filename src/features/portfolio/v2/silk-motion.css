@@ -101,3 +101,10 @@
   animation:none!important;transform:none;
  }
 }
+
+/* Preserve the live SVG frame during scroll instead of repainting dozens
+ * of fabric and star elements while the viewport is moving. */
+.dv2[data-scroll-moving] .dv2-silk-static[data-render=svg][data-motion=slow] > :is(.pt-silk-stage,.pt-flow-stage) > svg > :is(.pt-silk-stage__fabric,.pt-flow-stage__sheet),
+.dv2[data-scroll-moving] .dv2-silk-static[data-render=svg][data-motion=slow] :is(.pt-silk-stage__lightfield,.pt-silk-stage__spark){
+ animation-play-state:paused!important;
+}

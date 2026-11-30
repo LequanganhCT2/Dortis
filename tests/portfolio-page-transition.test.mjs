@@ -133,3 +133,14 @@ test('compact native scrolling isolates sections, but menu navigation has a grac
  assert.ok(h.pages.every(p=>p.attrs.size===0))
  assert.equal(h.events.filter(e=>e[0]==='reveal').at(-1)[1],3)
 })
+
+test('scroll geometry is cached between layout changes and SVG pauses without reloading',()=>{
+ const read=p=>readFileSync(new URL('../src/features/portfolio/v2/'+p,import.meta.url),'utf8')
+ const nav=read('pageNavigation.js'),css=read('silk-motion.css')
+ assert.match(nav,/if\(needsMeasure\)measure\(\)/)
+ assert.match(nav,/tops=sections.map\(section=>section.getBoundingClientRect\(\).top\+y\)/)
+ assert.match(nav,/activePageIndex\(tops,marker\)/)
+ assert.match(nav,/new ResizeObserver\(invalidate\)/)
+ assert.match(nav,/removeEventListener\('scroll',scrolling\)/)
+ assert.match(css,/data-scroll-moving[\s\S]*?animation-play-state:paused!important/)
+})
