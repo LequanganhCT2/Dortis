@@ -1,15 +1,17 @@
 /* Non-blocking transition on the outgoing section only. Native scrolling
  * continues immediately. Inactive pages are hidden by section-reveal.css. */
 @keyframes dv2-page-exit-down{
- from{opacity:1;transform:scale(1)}
- to{opacity:0;transform:translateY(-14px) scale(.94)}
+ 0%{opacity:1;transform:scale(1)}
+ 38%{opacity:.96;transform:scale(.995)}
+ to{opacity:0;transform:translateY(-9px) scale(.975)}
 }
 @keyframes dv2-page-exit-up{
- from{opacity:1;transform:scale(1)}
- to{opacity:0;transform:translateY(14px) scale(.94)}
+ 0%{opacity:1;transform:scale(1)}
+ 38%{opacity:.96;transform:scale(.995)}
+ to{opacity:0;transform:translateY(9px) scale(.975)}
 }
 .dv2-page[data-page-exit] > :is(.dv2-layer,.dv2-links){
- animation:dv2-page-exit-down 320ms cubic-bezier(.4,0,.25,1) both;
+ animation:dv2-page-exit-down 440ms cubic-bezier(.42,0,.58,1) both;
 }
 .dv2-page[data-page-exit=up] > :is(.dv2-layer,.dv2-links){
  animation-name:dv2-page-exit-up;

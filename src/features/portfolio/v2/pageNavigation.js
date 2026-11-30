@@ -1,4 +1,4 @@
-// Interruptible page stepping on desktop; Studio and mobile remain native.
+// Cinematic desktop stepping and header travel; native touch scroll stays free.
 import {createPageTransition} from './pageTransition.js'
 import {createFastPageScroll} from './fastPageScroll.js'
 export function nextPageStop(stops,position,direction,tolerance=8){
@@ -56,11 +56,13 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
  })
  const transition=createPageTransition({
   pages:()=>pages(root),scroll:(top,behavior)=>{
-   if(behavior==='smooth'&&pageWheel){motion.start(top);return}
+   if(behavior==='smooth'&&(pageWheel||isolatedPages)){motion.start(top);return}
    motion.cancel();window.scrollTo({top,behavior})
   },
   position:()=>window.scrollY,delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
-  reducedMotion:()=>isolatedPages||!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
+  skipNativeExit:isolatedPages,
+  arrivalLead:()=>Math.min(120,window.innerHeight*.15),
+  reducedMotion:()=>!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
   onActive,onReveal,onExitEnd
  })
  const detach=attachActivePage(root,index=>transition.activate(index),{everyScroll:true,strict:pageWheel||isolatedPages})
@@ -70,11 +72,6 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
   const index=pages(root).indexOf(page)
   if(index<0)return
   const top=Math.max(0,Math.min(limit(),page.getBoundingClientRect().top+window.scrollY-offset(root)))
-  if(isolatedPages){
-   // Compact pages switch atomically on header navigation. Native scrolling
-   // within long sections remains unrestricted.
-   transition.interrupt();window.scrollTo({top,behavior:'instant'});transition.activate(index);return
-  }
   transition.navigate(index,top)
  }
  function wheel(e){

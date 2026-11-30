@@ -8,28 +8,35 @@ function harness(){
  return {motion,frames,get y(){return y},get finished(){return finished},tick(ms){time+=ms;const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(time))}}
 }
 test('page scroll has gentle bounded durations and no overshoot',()=>{
- assert.equal(pageScrollDuration(800,800),480)
- assert.equal(pageScrollDuration(4800,800),720)
- assert.equal(pageScrollDuration(0,800),360)
+ assert.equal(pageScrollDuration(800,800),580)
+ assert.equal(pageScrollDuration(4800,800),820)
+ assert.equal(pageScrollDuration(0,800),440)
  assert.equal(pageScrollEase(0),0);assert.equal(pageScrollEase(1),1)
  assert.equal(pageScrollEase(.5),.5)
  assert.ok(pageScrollEase(.1)<.1);assert.ok(pageScrollEase(.9)>.9)
 })
-test('single page arrives exactly at requested position in 480ms',()=>{
+test('single page arrives exactly at requested position in 580ms',()=>{
  const h=harness();h.motion.start(800)
- h.tick(240);assert.equal(h.y,400);assert.equal(h.finished,0)
- h.tick(240);assert.equal(h.y,800);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
+ h.tick(290);assert.equal(h.y,400);assert.equal(h.finished,0)
+ h.tick(290);assert.equal(h.y,800);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
 })
 test('rapid new destinations cancel the old motion and reverse from actual position',()=>{
  const h=harness();h.motion.start(800);h.tick(60)
  const actual=h.y
  h.motion.start(3200);assert.equal(h.y,actual);h.tick(80)
  const next=h.y
- h.motion.start(0);assert.equal(h.y,next);h.tick(720)
+ h.motion.start(0);assert.equal(h.y,next);h.tick(820)
  assert.equal(h.y,0);assert.equal(h.finished,1);assert.equal(h.frames.size,0)
 })
 test('disposal cancels pending frames without changing position',()=>{
  const h=harness();h.motion.start(1600);h.tick(40)
  const before=h.y;h.motion.cancel();h.tick(400)
  assert.equal(h.y,before);assert.equal(h.finished,0);assert.equal(h.frames.size,0)
+})
+
+test('smootherstep has a clear slow-fast-slow speed profile',()=>{
+ const speed=t=>pageScrollEase(t+.02)-pageScrollEase(t)
+ assert.ok(speed(.49)>speed(.08)*5)
+ assert.ok(speed(.49)>speed(.9)*5)
+ assert.ok(Math.abs(speed(.08)-speed(.9))<1e-12)
 })

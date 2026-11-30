@@ -49,7 +49,7 @@ export function createSectionReveal(root){
   const layers=orderRevealLayers(Array.from(next.querySelectorAll(':scope > .dv2-layer[data-reveal-role]:not([data-editable])')))
   layers.forEach((node,i)=>{
    node.setAttribute('data-reveal-order',String(i))
-   node.style.setProperty('--dv2-reveal-delay',Math.round(i<5?i*220:1100+(i-5)*140)+'ms')
+   node.style.setProperty('--dv2-reveal-delay',Math.min(420,i*95)+'ms')
   })
   for(const [role,node] of ambientLayers(layers))node.setAttribute('data-ambient-role',role)
   current=next

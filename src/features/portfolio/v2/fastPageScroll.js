@@ -2,11 +2,11 @@
 // no layer animation or layout measurement inside the motion loop.
 export function pageScrollDuration(distance,viewport){
  const pages=Math.abs(distance)/Math.max(1,viewport)
- return Math.round(Math.min(720,Math.max(360,360+pages*120)))
+ return Math.round(Math.min(820,Math.max(440,440+pages*140)))
 }
 export function pageScrollEase(t){
  const progress=Math.max(0,Math.min(1,t))
- return progress*progress*(3-2*progress)
+ return progress*progress*progress*(progress*(progress*6-15)+10)
 }
 export function createFastPageScroll({position,write,viewport,now,requestFrame,cancelFrame,onFinish}){
  let frame=null,generation=0

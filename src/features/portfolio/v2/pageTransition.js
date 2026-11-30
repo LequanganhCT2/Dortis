@@ -1,7 +1,7 @@
 // Latest destination wins. CSS exit/entry never blocks navigation.
-export const EXIT_MS=320
+export const EXIT_MS=440
 export const HEADER_TIMEOUT_MS=1800
-export function createPageTransition({pages,scroll,position,delay,clearDelay,reducedMotion,onActive,onReveal,onExitEnd}){
+export function createPageTransition({pages,scroll,position,delay,clearDelay,reducedMotion,skipNativeExit=false,arrivalLead=()=>3,onActive,onReveal,onExitEnd}){
  let active=-1,revealed=-1,exiting=null,exitTimer=null,target=null,targetTimer=null
  function clearExit(){
   if(exitTimer!=null)clearDelay(exitTimer)
@@ -9,9 +9,9 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   if(exiting){onExitEnd?.(exiting);exiting.removeAttribute('data-page-exit')}
   exiting=null
  }
- function exit(index,direction){
+ function exit(index,direction,programmatic=false){
   clearExit()
-  if(index<0||reducedMotion())return
+  if(index<0||reducedMotion()||(!programmatic&&skipNativeExit))return
   exiting=pages()[index]||null
   if(!exiting)return
   exiting.setAttribute('data-page-exit',direction<0?'up':'down')
@@ -30,11 +30,16 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   const previous=active
   active=index
   if(target!==null){
-   // The leading edge can cross the viewport long before smooth scroll ends.
-   // Reveal only after the latest requested position is reached.
-   if(Math.abs(position()-target.top)<=3){
-    const arrived=target.index
-    clearTarget();clearExit();publish(arrived)
+   // Handoff only to the latest destination, during the slow landing.
+   // Keep the target until the scroll finishes so intermediate sections
+   // cannot steal the reveal or restart the incoming animation.
+   const remaining=Math.abs(position()-target.top),arrived=target.index
+   if(!reducedMotion()&&remaining<=Math.max(3,arrivalLead())&&revealed!==arrived){
+    clearExit();publish(arrived)
+   }
+   if(remaining<=3){
+    clearTarget();clearExit()
+    if(revealed!==arrived)publish(arrived)
     if(arrived!==previous)onActive(arrived)
     active=arrived
    }else if(index!==previous)onActive(index)
@@ -55,8 +60,8 @@ export function createPageTransition({pages,scroll,position,delay,clearDelay,red
   }
   const motionReduced=reducedMotion()
   target={index,top}
-  if(index!==active){
-   exit(revealed,index-active)
+  if(index!==revealed){
+   exit(revealed,index-active,true)
    publish(-1)
   }
   // Latest request replaces the timer and smooth scroll immediately.

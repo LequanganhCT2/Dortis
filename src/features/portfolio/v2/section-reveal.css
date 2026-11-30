@@ -7,31 +7,31 @@
 }
 
 @keyframes dv2-title-burst{
- 0%{opacity:0;transform:translateY(44px) scale(.76)}
- 62%{opacity:1;transform:translateY(-5px) scale(1.035)}
- 100%{opacity:1;transform:translateY(0) scale(1)}
+ 0%{opacity:0;transform:translateY(22px) scale(.96)}
+ 34%{opacity:.88;transform:translateY(5px) scale(.995)}
+ 100%{opacity:1;transform:none}
 }
 @keyframes dv2-nickname-sweep{
- 0%{opacity:0;transform:translateX(-38px) rotate(-3deg) scale(.88)}
- 72%{opacity:1;transform:translateX(3px) rotate(.4deg) scale(1.015)}
+ 0%{opacity:0;transform:translateY(14px)}
+ 38%{opacity:.9;transform:translateY(3px)}
  100%{opacity:1;transform:none}
 }
 @keyframes dv2-subtitle-burst{
- 0%{opacity:0;transform:translateX(32px) translateY(12px) scale(.92)}
- 75%{opacity:1;transform:translateX(-2px)}
+ 0%{opacity:0;transform:translateY(18px)}
+ 38%{opacity:.88;transform:translateY(4px)}
  100%{opacity:1;transform:none}
 }
 @keyframes dv2-block-enter{
- 0%{opacity:0;transform:translateY(30px)}
+ 0%{opacity:0;transform:translateY(18px)}
  100%{opacity:1;transform:none}
 }
 @keyframes dv2-photo-enter{
- 0%{opacity:0;transform:translateY(38px) scale(.82)}
- 70%{opacity:1;transform:translateY(-4px) scale(1.025)}
+ 0%{opacity:0;transform:translateY(20px) scale(.975)}
+ 42%{opacity:.94;transform:translateY(4px) scale(.998)}
  100%{opacity:1;transform:none}
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{
- animation:dv2-block-enter 760ms cubic-bezier(.22,.75,.25,1) var(--dv2-reveal-delay,0ms) backwards;
+ animation:dv2-block-enter 760ms cubic-bezier(.22,1,.36,1) var(--dv2-reveal-delay,0ms) backwards;
 }
 .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order][data-reveal-role=title] > [data-dv2-visual]{
  animation-name:dv2-title-burst;animation-duration:920ms;
@@ -47,7 +47,7 @@
 }
 /* Mobile still receives the burst, with tighter travel and no overshoot. */
 @keyframes dv2-mobile-burst{
- from{opacity:0;transform:translateY(24px) scale(.91)}
+ from{opacity:0;transform:translateY(12px) scale(.985)}
  to{opacity:1;transform:none}
 }
 .dv2[data-device=mobile] .dv2-page[data-reveal-active] > .dv2-layer[data-reveal-order] > [data-dv2-visual]{

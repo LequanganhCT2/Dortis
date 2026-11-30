@@ -19,7 +19,7 @@ test('only current section animates, exit cancels it and reentry replays it',()=
  const reveal=createSectionReveal({querySelectorAll:()=>[p,q]})
  reveal.activate(0)
  assert.equal(a.styles.get('--dv2-reveal-delay'),'0ms')
- assert.equal(b.styles.get('--dv2-reveal-delay'),'220ms')
+ assert.equal(b.styles.get('--dv2-reveal-delay'),'95ms')
  assert.ok(p.attrs.has('data-reveal-active'));assert.ok(!q.attrs.has('data-reveal-active'))
  reveal.activate(1)
  assert.ok(!p.attrs.has('data-reveal-active'));assert.ok(!b.attrs.has('data-reveal-order'))
@@ -39,15 +39,15 @@ test('isolated reveal CSS animates visuals only and respects reduced motion',()=
 test('cinematic entrance uses role-specific burst keyframes without changing the original crop',()=>{
  const css=readFileSync(new URL('../src/features/portfolio/v2/section-reveal.css',import.meta.url),'utf8')
  for(const name of ['dv2-title-burst','dv2-nickname-sweep','dv2-subtitle-burst','dv2-photo-enter','dv2-mobile-burst'])assert.ok(css.includes('@keyframes '+name))
- assert.match(css,/scale\(1\.035\)/)
+ assert.match(css,/scale\(\.96\)/)
  assert.match(css,/data-device=mobile/)
  assert.doesNotMatch(css,/object-position:|object-fit:|clip-path:|filter:|will-change:/)
 })
-test('dense sections accelerate later photos while retaining sequential delays',()=>{
+test('dense sections have overlapping reveals with bounded delay',()=>{
  const layers=Array.from({length:9},(_,i)=>layer('image','photo'+i))
  const p=page(layers)
  createSectionReveal({querySelectorAll:()=>[p]}).activate(0)
- assert.deepEqual(layers.map(n=>n.styles.get('--dv2-reveal-delay')),['0ms','220ms','440ms','660ms','880ms','1100ms','1240ms','1380ms','1520ms'])
+ assert.deepEqual(layers.map(n=>n.styles.get('--dv2-reveal-delay')),['0ms','95ms','190ms','285ms','380ms','420ms','420ms','420ms','420ms'])
 })
 
 test('initial public render hides every inactive page before JS animation starts',()=>{
