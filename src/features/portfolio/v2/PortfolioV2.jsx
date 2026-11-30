@@ -30,6 +30,8 @@ import './snowfall.css'
 import './image-frame.css'
 import './photo-interaction.css'
 import {attachPhotoFocus} from './photoFocus.js'
+import {attachMotionBudget} from './motionBudget.js'
+import './motion-budget.css'
 import {compactLayoutMode,compactTextStyle,compactOrder} from './responsiveLayout.js'
 import './responsive-layout.css'
 
@@ -151,6 +153,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
     const reveal=createSectionReveal(root.current)
     const detachAmbient=attachAmbientVisibility(root.current,document)
     const detachPhoto=revealEnabled?attachPhotoFocus(root.current,document):()=>{}
+    const detachBudget=revealEnabled?attachMotionBudget(root.current,document):()=>{}
     const descriptionWave=attachDescriptionWave(root.current,document)
     const controller=attachFreeNavigation(root.current,{
       enabled:revealEnabled,
@@ -161,7 +164,7 @@ export default function PortfolioV2({publishedView,instance,profile,device='desk
       onExitEnd:page=>reveal.finishExit(page)
     })
     navigation.current=controller
-    return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachPhoto();detachAmbient()}
+    return()=>{navigation.current=null;controller.dispose();reveal.clear();descriptionWave.dispose();detachPhoto();detachBudget();detachAmbient()}
   },[sectionKey,device,revealEnabled,autoResponsive])
   return <main ref={root} className="dv2" data-reveal-mode={revealScope?'active':undefined} data-device={device} data-responsive={autoResponsive?"auto":undefined} data-compact-variant={device==="mobile"?compactVariant:undefined} data-palette={palette.id} data-style={view.style||"editorial"} data-theme={['ice-blue','seafoam-white','silver-white','navy-white','yellow-white'].includes(palette.id)?'light':'dark'} style={{'--dv2-accent':palette.swatches[0],'--dv2-paper':palette.swatches[1]}}>
     <PortfolioBackdrop palette={palette.id} layout={view.ribbonLayout} direction={view.ribbonDirection} onReady={editor.onBackdropReady} motionPaused={motionPaused||Boolean(editor.studioActive)} device={device} svgMotion={revealScope&&device==='desktop'}/>

@@ -1,4 +1,5 @@
 // One transient viewport overlay; never reparent or change the saved image.
+export const PHOTO_FOCUS_TIMING=Object.freeze({open:320,close:280,shadeIn:240,shadeOut:240,hover:70,leave:65,travelGrace:220})
 export function photoFocusRect(rect,width,height){
  const factor=Math.min(width*.88/rect.width,height*.86/rect.height,1280/rect.width)
  const w=rect.width*factor,h=rect.height*factor
@@ -31,12 +32,14 @@ export function attachPhotoFocus(root,doc){
   if(!s)return
   if(s.closing){if(immediate)remove(s);return}
   s.closing=true;blocked=s.layer
+  if(immediate||!s.layer.isConnected||!duration(PHOTO_FOCUS_TIMING.close)){remove(s);return}
   const from=s.frame.getBoundingClientRect(),to=s.visual.getBoundingClientRect()
+  const opacity=win.getComputedStyle(s.shade).opacity
   const transform=photoFlight(from,s.target)
   s.flight?.cancel();s.fade?.cancel()
-  if(immediate||!s.layer.isConnected||!to.width||!to.height||!duration(480)){remove(s);return}
-  s.flight=s.frame.animate([{transform},{transform:photoFlight(to,s.target)}],{duration:480,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})
-  s.fade=s.shade.animate([{opacity:win.getComputedStyle(s.shade).opacity},{opacity:0}],{duration:440,easing:'ease-in-out',fill:'forwards'})
+  if(!to.width||!to.height){remove(s);return}
+  s.flight=s.frame.animate([{transform},{transform:photoFlight(to,s.target)}],{duration:PHOTO_FOCUS_TIMING.close,easing:'cubic-bezier(.22,.8,.26,1)',fill:'forwards'})
+  s.fade=s.shade.animate([{opacity},{opacity:0}],{duration:PHOTO_FOCUS_TIMING.shadeOut,easing:'ease-out',fill:'forwards'})
   s.flight.onfinish=()=>{if(current===s)remove(s)}
  }
  function open(layer,mode,keyboard=false){
@@ -58,8 +61,8 @@ export function attachPhotoFocus(root,doc){
   const s={layer,visual,original,target,overlay,shade,frame,mode,keyboard,entered:false,closing:false}
   current=s;root.setAttribute('data-photo-focus','');visual.setAttribute('data-photo-focused-source','')
   // The clone uses the already decoded displayed asset and crop.
-  s.flight=frame.animate([{transform:photoFlight(original,target)},{transform:'none'}],{duration:duration(540),easing:'cubic-bezier(.22,1,.36,1)',fill:'both'})
-  s.fade=shade.animate([{opacity:0},{opacity:1}],{duration:duration(380),easing:'ease-out',fill:'both'})
+  s.flight=frame.animate([{transform:photoFlight(original,target)},{transform:'none'}],{duration:duration(PHOTO_FOCUS_TIMING.open),easing:'cubic-bezier(.22,1,.36,1)',fill:'both'})
+  s.fade=shade.animate([{opacity:0},{opacity:1}],{duration:duration(PHOTO_FOCUS_TIMING.shadeIn),easing:'ease-out',fill:'both'})
   overlay.addEventListener('click',e=>{if(!frame.contains(e.target)||mode==='hover')close()})
   overlay.addEventListener('wheel',e=>{e.preventDefault();close()},{passive:false})
   if(keyboard)overlay.focus({preventScroll:true})
@@ -69,7 +72,7 @@ export function attachPhotoFocus(root,doc){
   if(e.pointerType!=='mouse'||current||!eligible(layer)||layer===blocked||root.hasAttribute('data-scroll-moving'))return
   if(layer===pending)return
   clearHover();pending=layer
-  hoverTimer=setTimeout(()=>open(layer,'hover'),160)
+  hoverTimer=setTimeout(()=>open(layer,'hover'),PHOTO_FOCUS_TIMING.hover)
  }
  function out(e){
   if(pending&&!pending.contains(e.relatedTarget))clearHover()
@@ -83,7 +86,7 @@ export function attachPhotoFocus(root,doc){
   // Keep the original hit area alive until the pointer reaches the enlarged
   // image. A small travel grace bridges the gap without hover flicker.
   if(!s.entered&&pointInside(s.original,x,y,6)){clearLeave();return}
-  if(leaveTimer===null)leaveTimer=setTimeout(()=>close(),s.entered?100:320)
+  if(leaveTimer===null)leaveTimer=setTimeout(()=>close(),s.entered?PHOTO_FOCUS_TIMING.leave:PHOTO_FOCUS_TIMING.travelGrace)
  }
  function click(e){
   const layer=source(e)

@@ -70,7 +70,7 @@ export function attachDescriptionWave(root,doc){
  const reduced=()=>media?.matches===true
  const wave=createDescriptionWave({
   delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
-  paused:()=>doc.hidden||reduced(),
+  paused:()=>doc.hidden||reduced()||root.hasAttribute('data-scroll-moving')||root.hasAttribute('data-photo-focus')||root.hasAttribute('data-motion-pressure'),
   animate:(node,_delay,duration)=>{
    if(!node.animate||!node.isConnected||node.closest?.('a:focus'))return null
    return node.animate(gentleWaveKeyframes(node.dataset.dv2WavePeak,duration),{duration,easing:'linear',fill:'none'})

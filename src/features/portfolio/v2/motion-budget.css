@@ -1,0 +1,14 @@
+/* Frame budget: prioritize input, page motion and the focused photo.
+ * Pausing retains the exact SVG phase, with no new image or layout work. */
+.dv2[data-motion-pressure] .dv2-silk-static *,
+.dv2:is([data-scroll-moving],[data-photo-focus],[data-motion-pressure]) .dv2-snow-track,
+.dv2:is([data-scroll-moving],[data-photo-focus],[data-motion-pressure]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual] > *,
+.dv2:is([data-scroll-moving],[data-photo-focus],[data-motion-pressure]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::before,
+.dv2:is([data-scroll-moving],[data-photo-focus],[data-motion-pressure]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
+ animation-play-state:paused!important;
+}
+/* On struggling devices keep the layer-level entrance, skip the extra
+ * per-character opacity animation. All words remain visible. */
+.dv2[data-motion-pressure] > .dv2-page[data-reveal-active] > .dv2-layer [data-dv2-text-unit]{
+ animation:none!important;
+}
