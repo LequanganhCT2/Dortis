@@ -47,7 +47,7 @@ export function wheelDestination(current,target,steps,count){
  const base=target??Math.max(0,current)
  return Math.max(0,Math.min(count-1,base+steps))
 }
-export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=true,pageWheel=false}){
+export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=true,pageWheel=false,isolatedPages=false}){
  const motion=createFastPageScroll({
   position:()=>window.scrollY,write:top=>window.scrollTo({top,behavior:'instant'}),
   viewport:()=>window.innerHeight,now:()=>performance.now(),
@@ -60,16 +60,21 @@ export function attachFreeNavigation(root,{onActive,onReveal,onExitEnd,enabled=t
    motion.cancel();window.scrollTo({top,behavior})
   },
   position:()=>window.scrollY,delay:(fn,ms)=>setTimeout(fn,ms),clearDelay:id=>clearTimeout(id),
-  reducedMotion:()=>!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
+  reducedMotion:()=>isolatedPages||!enabled||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true,
   onActive,onReveal,onExitEnd
  })
- const detach=attachActivePage(root,index=>transition.activate(index),{everyScroll:true,strict:pageWheel})
+ const detach=attachActivePage(root,index=>transition.activate(index),{everyScroll:true,strict:pageWheel||isolatedPages})
  const interrupt=()=>transition.interrupt()
  const step=createWheelStepper()
  function navigate(page){
   const index=pages(root).indexOf(page)
   if(index<0)return
   const top=Math.max(0,Math.min(limit(),page.getBoundingClientRect().top+window.scrollY-offset(root)))
+  if(isolatedPages){
+   // Compact pages switch atomically on header navigation. Native scrolling
+   // within long sections remains unrestricted.
+   transition.interrupt();window.scrollTo({top,behavior:'instant'});transition.activate(index);return
+  }
   transition.navigate(index,top)
  }
  function wheel(e){

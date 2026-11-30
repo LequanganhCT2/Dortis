@@ -5,9 +5,11 @@
  grid-template-columns:repeat(2,minmax(0,1fr));
  grid-template-rows:none;grid-auto-rows:auto;
  align-items:start;align-content:center;
- min-height:min(78svh,720px);
+ min-height:calc(100svh - 56px);
+ overflow:clip;
+ --dv2-compact-gap:clamp(14px,3.5cqw,28px);
  padding:clamp(32px,8cqw,70px) clamp(18px,6cqw,54px) 40px;
- gap:clamp(14px,3.5cqw,28px);
+ gap:var(--dv2-compact-gap);
 }
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page::before{content:none}
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer{
@@ -32,16 +34,22 @@
 .dv2[data-device=mobile][data-responsive=auto] [data-dv2-motion-word]{white-space:normal}
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-links{grid-area:auto;grid-column:1/-1;margin:0}
 .dv2[data-device=mobile][data-compact-variant=tablet][data-responsive=auto] > .dv2-page{grid-template-columns:repeat(3,minmax(0,1fr))}
- /* Native scrolling can expose two sections at once. Keep both readable,
-  * retain active text wave/snow but skip hide/re-enter and exit flicker. */
-.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > :is(.dv2-layer,.dv2-links){
+/* Each section keeps its own content bounds. Inactive content keeps its
+ * layout for native scroll but never paints in the preceding page. */
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page:not([data-reveal-active]) > :is(.dv2-layer,.dv2-links){
+ visibility:hidden;opacity:0;pointer-events:none;
+}
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active] > :is(.dv2-layer,.dv2-links){
  visibility:visible;opacity:1;
 }
-.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer,
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-identity-part=nickname]{
+ margin-top:calc(5px - var(--dv2-compact-gap))!important;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > :is(.dv2-layer,.dv2-links),
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer > [data-dv2-visual],
 .dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer [data-dv2-text-unit]{
  animation:none!important;
 }
 
-.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > .dv2-links,
-.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > .dv2-layer:not([data-kind=image]){pointer-events:auto}
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-links,
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer:not([data-kind=image]){pointer-events:auto}

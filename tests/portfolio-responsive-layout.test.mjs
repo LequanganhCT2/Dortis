@@ -48,3 +48,21 @@ test('later custom title remains between photo groups and landscape tablets stay
  assert.equal(viewportVariant(1366,true),'tablet')
  assert.equal(viewportVariant(1180,false),'desktop')
 })
+
+test('name and nickname stay adjacent even when the desktop photo lies between them',()=>{
+ const items=[{item:{id:'title'},role:'title',y:12},{item:{id:'image:0'},role:'image',y:30},{item:{id:'nick'},role:'eyebrow',y:78},{item:{id:'gala'},role:'title',y:90}]
+ const result=compactOrder(items)
+ assert.deepEqual(result.map(e=>e.item.id),['title','nick','image:0','gala'])
+ assert.equal(result[0].identityPart,'name');assert.equal(result[1].identityPart,'nickname')
+ assert.equal(result[2].singlePhoto,true)
+})
+test('compact pages reserve a viewport, clip their own content and show only active layers',()=>{
+ const css=read('v2/responsive-layout.css'),page=read('v2/PortfolioV2.jsx'),nav=read('v2/pageNavigation.js')
+ assert.match(css,/min-height:calc\(100svh - 56px\)/)
+ assert.match(css,/overflow:clip/)
+ assert.match(css,/\.dv2-page:not\(\[data-reveal-active\]\) > :is\(\.dv2-layer,\.dv2-links\)\{\s*visibility:hidden;opacity:0;pointer-events:none/)
+ assert.match(css,/data-identity-part=nickname/)
+ assert.match(page,/isolatedPages:autoResponsive&&revealEnabled/)
+ assert.match(nav,/strict:pageWheel\|\|isolatedPages/)
+ assert.match(nav,/if\(isolatedPages\)\{[\s\S]*?transition.activate\(index\);return/)
+})

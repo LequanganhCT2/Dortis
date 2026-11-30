@@ -23,6 +23,17 @@ export function compactOrder(entries){
   }
   return rank(a)-rank(b)||Math.round((a.y||0)/5)-Math.round((b.y||0)/5)||(a.x||0)-(b.x||0)||a.index-b.index
  })
+ // A title and nickname belong to the same identity, even if the
+ // Desktop nickname sits below the photo or far from the title.
+ const primary=sorted.find(e=>e.role==='title'&&(e.item?.id||e.id)==='title')||sorted.find(e=>e.role==='title')
+ const nicknames=sorted.filter(e=>e.role==='eyebrow')
+ if(primary&&nicknames.length){
+  const identity=new Set([primary,...nicknames])
+  primary.identityPart='name'
+  for(const nickname of nicknames)nickname.identityPart='nickname'
+  const rest=sorted.filter(e=>!identity.has(e))
+  sorted.splice(0,sorted.length,primary,...nicknames,...rest)
+ }
  for(let i=0;i<sorted.length;){
   if(sorted[i].role!=='image'){i++;continue}
   let end=i+1;while(end<sorted.length&&sorted[end].role==='image')end++
