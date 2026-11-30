@@ -1,3 +1,4 @@
+import {COMPACT_MODE_KEY,COMPACT_MODE_RULE} from './responsiveLayout.js'
 import {roleKey,roleRule,parseRoleRule,validTextRole} from './textRoles.js'
 import {normalizeTextDesign,textDesignRule,parseTextDesignRule} from './textDesign.js'
 import {MOBILE_Y_MAX} from './mobileLayout.js'
@@ -63,6 +64,7 @@ const properties=['x','y','w','h','ratio','locked','cropX','cropY','zoom']
 export function frameStylesheet(records){
  const lines=['/* DORTIS IMAGE FRAMES v1 */']
  for(const key of Object.keys(records).sort()){
+  if(key===COMPACT_MODE_KEY){if(records[key]?.mode==='manual')lines.push(COMPACT_MODE_RULE);continue}
   const [device,section,id]=key.split('/')
   if(device==='role'){if(roleKey(section,id)===key&&records[key]?.kind==='role'&&validTextRole(records[key].role))lines.push(roleRule(section,id,records[key].role));continue}
   if(frameKey(section,id,device)!==key)continue
@@ -80,6 +82,7 @@ export function parseFrameStylesheet(css){
  if(lines.shift()!=='/* DORTIS IMAGE FRAMES v1 */')throw Error('Sai định dạng CSS')
  const out={}
  for(const line of lines){
+  if(line===COMPACT_MODE_RULE){out[COMPACT_MODE_KEY]={kind:'layout',mode:'manual'};continue}
   const role=parseRoleRule(line);if(role){out[role.key]=role.value;continue}
   const text=parseTextDesignRule(line);if(text){out[text.key]=text.value;continue}
   const m=line.match(/^\.dv2\[data-device="(desktop|mobile)"\] \[data-frame-section="([a-zA-Z0-9:_-]{1,128})"\]\[data-frame-id="([a-zA-Z0-9:_-]{1,128})"\]\{(.*)\}$/)

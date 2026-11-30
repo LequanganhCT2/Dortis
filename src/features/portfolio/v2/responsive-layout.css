@@ -1,0 +1,44 @@
+/* Compact layout: content participates in normal grid flow instead of
+ * sharing one overlapping grid cell. Desktop/manual geometry is untouched. */
+.dv2[data-device=mobile][data-compact-variant=tablet]{max-width:900px}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:none;grid-auto-rows:auto;
+ align-items:start;align-content:center;
+ min-height:min(78svh,720px);
+ padding:clamp(32px,8cqw,70px) clamp(18px,6cqw,54px) 40px;
+ gap:clamp(14px,3.5cqw,28px);
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page::before{content:none}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer{
+ grid-area:auto;grid-column:1/-1;justify-self:stretch;
+ position:relative;min-width:0;max-width:100%;width:100%;height:auto;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-kind=image]{
+ grid-column:auto;width:100%;height:auto;align-self:start;overflow:hidden;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-single-photo]{
+ grid-column:1/-1;width:min(82%,480px);justify-self:center;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-kind=image] > [data-dv2-visual]{
+ position:absolute;inset:0;width:100%;height:100%;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-text-id] > [data-dv2-visual]{
+ min-width:0;height:auto;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer[data-text-id] > [data-dv2-visual] > :is(h2,p,small,a){
+ display:block;max-width:100%;overflow-wrap:anywhere;word-break:normal;
+}
+.dv2[data-device=mobile][data-responsive=auto] [data-dv2-motion-word]{white-space:normal}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-links{grid-area:auto;grid-column:1/-1;margin:0}
+.dv2[data-device=mobile][data-compact-variant=tablet][data-responsive=auto] > .dv2-page{grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* Native scrolling can expose two sections at once. Keep both readable,
+  * retain active text wave/snow but skip hide/re-enter and exit flicker. */
+.dv2[data-device=mobile][data-responsive=auto][data-reveal-mode=active] > .dv2-page > :is(.dv2-layer,.dv2-links){
+ visibility:visible;opacity:1;
+}
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer,
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer > [data-dv2-visual],
+.dv2[data-device=mobile][data-responsive=auto] > .dv2-page > .dv2-layer [data-dv2-text-unit]{
+ animation:none!important;
+}

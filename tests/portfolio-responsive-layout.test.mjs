@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {compactLayoutMode,COMPACT_MODE_KEY,compactOrder,compactTextStyle,viewportVariant} from '../src/features/portfolio/v2/responsiveLayout.js'
+import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from '../src/features/portfolio/v2/imageFrameModel.js'
+const read=p=>readFileSync(new URL('../src/features/portfolio/'+p,import.meta.url),'utf8')
+test('phone tablet desktop classification and automatic mode default',()=>{
+ assert.deepEqual([390,680,681,768,1024,1025,1440].map(viewportVariant),['mobile','mobile','tablet','tablet','tablet','desktop','desktop'])
+ assert.equal(compactLayoutMode({}),'auto')
+})
+test('compact manual mode roundtrips without removing existing per-device records',()=>{
+ const records={[frameKey('gala','image:0','mobile')]:normalizeFrame({x:7,w:41},'mobile'),[COMPACT_MODE_KEY]:{kind:'layout',mode:'manual'}}
+ const parsed=parseFrameStylesheet(frameStylesheet(records))
+ assert.deepEqual(parsed,records);assert.equal(compactLayoutMode(parsed),'manual')
+ delete parsed[COMPACT_MODE_KEY]
+ assert.equal(compactLayoutMode(parseFrameStylesheet(frameStylesheet(parsed))),'auto')
+ assert.ok(parsed['mobile/gala/image:0'])
+})
+test('compact order retains heading priority and sequential photo groups',()=>{
+ const entries=[{id:'a',role:'image',y:10,x:55},{id:'b',role:'image',y:10,x:80},{id:'t',role:'title',y:24,x:7},{id:'s',role:'subtitle2',y:60,x:7},{id:'c',role:'image',y:80,x:55}]
+ const result=compactOrder(entries)
+ assert.deepEqual(result.map(e=>e.id),['t','a','b','s','c'])
+ assert.equal(result[1].singlePhoto,false);assert.equal(result[4].singlePhoto,true)
+})
+test('desktop typography is inherited with readable responsive size and line height',()=>{
+ const s=compactTextStyle({size:96,font:'poster',weight:700,color:'#abcdef',lineHeight:.7,align:'center'},'title')
+ assert.match(s.fontSize,/clamp\(26px, 7\.5000cqw, 78px\)/)
+ assert.match(s.fontFamily,/Barlow Condensed/);assert.equal(s.color,'#abcdef');assert.equal(s.textAlign,'center');assert.equal(s.fontWeight,700)
+ assert.ok(s.lineHeight>=1.08)
+ assert.match(compactTextStyle({size:20},'body').fontSize,/clamp\(15px,/)
+})
+test('auto responsive renderer uses grid flow, desktop crop and visible native scroll',()=>{
+ const page=read('v2/PortfolioV2.jsx'),css=read('v2/responsive-layout.css'),published=read('templates/PublishedPortfolio.jsx')
+ assert.match(page,/sourceDevice=autoResponsive\?'desktop':device/)
+ assert.match(page,/frameForItem\(content,section,item,'desktop'/)
+ assert.match(page,/compactTextStyle\(textDesign,role/)
+ assert.match(css,/grid-area:auto;grid-column:1\/-1/)
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/)
+ assert.match(css,/visibility:visible;opacity:1/)
+ assert.match(published,/variant==='desktop'\?'desktop':'mobile'/)
+ assert.match(read('templates/StudioPanel.jsx'),/Tự động theo Desktop/)
+})

@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
+import {COMPACT_MODE_KEY,compactLayoutMode} from './responsiveLayout.js'
 import {roleKey,validTextRole} from './textRoles.js'
 import {normalizeTextDesign} from './textDesign.js'
 import {frameStylesheet,parseFrameStylesheet,frameKey,normalizeFrame} from './imageFrameModel.js'
@@ -42,6 +43,13 @@ export default function useImageFrameStyles(supabase,id){
   history.current={past:[...history.current.past.slice(-39),latest.current],future:[]}
   latest.current=next;setRecords(next);setDirty(true);setNotice('Thiết kế chưa lưu');return true
  }
+ function setCompactMode(mode){
+  if(!writable||busy.current||!['auto','manual'].includes(mode)||compactLayoutMode(latest.current)===mode)return false
+  const next={...latest.current}
+  if(mode==='manual')next[COMPACT_MODE_KEY]={kind:'layout',mode:'manual'};else delete next[COMPACT_MODE_KEY]
+  history.current={past:[...history.current.past.slice(-39),latest.current],future:[]}
+  latest.current=next;setRecords(next);setDirty(true);setNotice('Đã đổi bố cục Mobile/Tablet · Chưa lưu');return true
+ }
  function patch(section,layer,device,value){return patchMany([{section,layer,device,value}])}
  function setRole(section,layer,role){
   const key=roleKey(section,layer)
@@ -77,5 +85,5 @@ export default function useImageFrameStyles(supabase,id){
   finally{busy.current=false;setSaving(false)}
  }
  const css=useMemo(()=>frameStylesheet(records),[records])
- return {records,ready,writable,dirty,saving,notice,patch,reset,save,css,patchMany,setRole,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
+ return {records,ready,writable,dirty,saving,notice,patch,setCompactMode,reset,save,css,patchMany,setRole,undo,redo,canUndo:history.current.past.length>0,canRedo:history.current.future.length>0}
 }

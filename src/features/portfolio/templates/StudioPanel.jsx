@@ -8,7 +8,7 @@ import {layerRole,roleLabel,ADD_LAYER_TYPES} from '../v2/textRoles.js'
 import {layerRows} from '../v2/layerListModel.js'
 import StudioLayerList from '../v2/StudioLayerList.jsx'
 const labels=Object.fromEntries(ADD_LAYER_TYPES)
-export default function StudioPanel({publication,device,studio,baseSelection,busy,onAdd,onAddPresetLayer,onCloneBaseLayer,onAddSection,onBlockAction,onUpload,onReplaceBase,onSelectBase,onUndo,onRedo,canUndo,canRedo,onDevice,onPreview,onPublish,onDiscard,notice,inspector,frameTools,selected,onLayerOrder,onLayerVisibility,onDeleteLayer}){
+export default function StudioPanel({publication,device,variant=device,compactAuto=false,onCompactMode,studio,baseSelection,busy,onAdd,onAddPresetLayer,onCloneBaseLayer,onAddSection,onBlockAction,onUpload,onReplaceBase,onSelectBase,onUndo,onRedo,canUndo,canRedo,onDevice,onPreview,onPublish,onDiscard,notice,inspector,frameTools,selected,onLayerOrder,onLayerVisibility,onDeleteLayer}){
  const sections=publication?.view?.sections||[]
  const current=selected||resolveStudioSelection(publication,studio.selection,baseSelection)
  const [sectionId,setSectionId]=useState(sections[0]?.id||''),[workspace,setWorkspace]=useState('layers'),[collapsed,setCollapsed]=useState(false),[pending,setPending]=useState(null),[pos,setPos]=useState(null)
@@ -27,8 +27,10 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
    <div><strong>DORTIS <span>STUDIO</span></strong><small>Trình chỉnh sửa trực tiếp</small></div><span><button type="button" title="Đặt lại vị trí" onClick={()=>setPos(null)}>↺</button><button type="button" aria-label={collapsed?'Mở rộng':'Thu nhỏ'} onClick={()=>setCollapsed(v=>!v)}>{collapsed?'+':'−'}</button></span>
   </header>
   {!collapsed&&<>
-   <div className="ds-toolbar"><div className="ds-segment"><button aria-pressed={device==='desktop'} onClick={()=>onDevice('desktop')}>Desktop</button><button aria-pressed={device==='mobile'} onClick={()=>onDevice('mobile')}>Mobile</button></div><button title="Hoàn tác CSS hoặc nội dung" disabled={locked||(!frameTools?.canUndo&&!canUndo)} onClick={()=>frameTools?.canUndo?frameTools.undo():onUndo()}>↶</button><button title="Làm lại" disabled={locked||(!frameTools?.canRedo&&!canRedo)} onClick={()=>frameTools?.canRedo?frameTools.redo():onRedo()}>↷</button></div>
+   <div className="ds-toolbar"><div className="ds-segment"><button aria-pressed={variant==='desktop'} onClick={()=>onDevice('desktop')}>Desktop</button><button aria-pressed={variant==='tablet'} onClick={()=>onDevice('tablet')}>Tablet</button><button aria-pressed={variant==='mobile'} onClick={()=>onDevice('mobile')}>Mobile</button></div><button title="Hoàn tác CSS hoặc nội dung" disabled={locked||(!frameTools?.canUndo&&!canUndo)} onClick={()=>frameTools?.canUndo?frameTools.undo():onUndo()}>↶</button><button title="Làm lại" disabled={locked||(!frameTools?.canRedo&&!canRedo)} onClick={()=>frameTools?.canRedo?frameTools.redo():onRedo()}>↷</button></div>
    <div className="ds-section"><label>Khu vực<select value={section?.id||''} onChange={e=>{const s=sections.find(s=>s.id===e.target.value);if(s)go(s)}}>{sections.map(s=><option value={s.id} key={s.id}>{name(s)}</option>)}</select></label></div>
+   {device==='mobile'&&<div className="ds-section"><div className="ds-segment"><button disabled={locked||!frameTools?.writable} aria-pressed={compactAuto} onClick={()=>onCompactMode?.('auto')}>Tự động theo Desktop</button><button disabled={locked||!frameTools?.writable} aria-pressed={!compactAuto} onClick={()=>onCompactMode?.('manual')}>Thủ công</button></div></div>}
+   {compactAuto?<div className="ds-empty"><strong>Bố cục tự động</strong><small>Chỉnh font, ảnh và nội dung trên Desktop. Mobile và Tablet tự xếp lại. Bố cục thủ công cũ vẫn được giữ.</small><button onClick={()=>onDevice('desktop')}>Chỉnh Desktop</button></div>:<>
    <div className="ds-navigation ds-segment">{[['sections','Trang'],['layers','Layer'],['properties','Chỉnh sửa']].map(([id,title])=><button key={id} aria-pressed={workspace===id} onClick={()=>setWorkspace(id)}>{title}</button>)}</div>
    <div className="ds-scroll">
     {workspace==='properties'&&(current?<><div className="ds-selection"><span aria-hidden="true">{current.kind==='image'?'▧':current.kind==='text'?'T':'◇'}</span><div><strong>{label}</strong><small title={current.label}>{current.label}</small></div><button aria-label="Bỏ chọn" onClick={()=>{studio.clear();setWorkspace('layers')}}>×</button></div>
@@ -45,6 +47,7 @@ export default function StudioPanel({publication,device,studio,baseSelection,bus
     <input ref={replace} hidden type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(!file||!current)return;if(current.custom)onUpload(current.section.id,[file],current.id);else onReplaceBase(current.section.id,current.id,file)}}/>
     {pending&&<NewImagePreview files={pending.files} busy={busy} onCancel={()=>setPending(null)} onConfirm={async(appearance,entries)=>{const ok=await onUpload(pending.sectionId,pending.files,undefined,appearance,entries);if(ok===false)throw Error('Tải ảnh chưa hoàn tất');setPending(null)}}/>}
    </div>
+   </>}
    <footer className="ds-footer"><div className="ds-status" role="status">{frameTools?.notice||'CSS và nội dung lưu riêng'}{notice&&<div>{notice}</div>}</div>
     <button className="ds-primary" disabled={locked||!frameTools?.writable} onClick={()=>frameTools.save()}>{frameTools?.saving?'Đang lưu thiết kế và ảnh…':'Lưu thiết kế & ảnh'}</button>
     <div className="ds-grid"><button disabled={locked} onClick={onPreview}>Xem trước</button><button disabled={locked} onClick={onPublish}>Xuất bản nội dung</button></div>

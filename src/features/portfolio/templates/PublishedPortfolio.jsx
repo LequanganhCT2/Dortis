@@ -25,6 +25,7 @@ import useImageFrameStyles from '../v2/useImageFrameStyles.js'
 import ImageFrameInspector from '../v2/ImageFrameInspector.jsx'
 import TextDesignInspector from '../v2/TextDesignInspector.jsx'
 import {resolveStudioSelection} from '../v2/studioSelection.js'
+import {compactLayoutMode,viewportVariant} from '../v2/responsiveLayout.js'
 import {frameForItem,textDesignForItem} from '../v2/imageFrameModel.js'
 import './template-admin.css'
 
@@ -87,10 +88,12 @@ export default function PublishedPortfolio(){
   const [loading,setLoading]=useState(true)
   const [readyBackdrop,setReadyBackdrop]=useState('')
   const [error,setError]=useState('')
-  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width: 680px)').matches)
+  const [viewport,setViewport]=useState(()=>viewportVariant(window.innerWidth))
 
   const studioSession=useStudioSession({supabase,id,admin,publication,publishedAt,urls,setPublication,setPublishedAt,setUrls,setSaveState,setSaveNotice})
-  const device=studioSession.active&&deviceOverride?deviceOverride:mobile?'mobile':'desktop'
+  const variant=studioSession.active&&deviceOverride?deviceOverride:viewport
+  const device=variant==='desktop'?'desktop':'mobile'
+  const compactAuto=device==='mobile'&&compactLayoutMode(frames.records)==='auto'
   useEffect(()=>{
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
     const update=event=>setReducedMotion(event.matches)
@@ -99,10 +102,9 @@ export default function PublishedPortfolio(){
   },[])
 
   useEffect(()=>{
-    const media=window.matchMedia('(max-width: 680px)')
-    const change=event=>setMobile(event.matches)
-    media.addEventListener('change',change)
-    return ()=>media.removeEventListener('change',change)
+    const change=()=>setViewport(viewportVariant(window.innerWidth))
+    window.addEventListener('resize',change,{passive:true})
+    return ()=>window.removeEventListener('resize',change)
   },[])
 
   useEffect(()=>{
@@ -499,7 +501,7 @@ export default function PublishedPortfolio(){
       key={id+':'+publishedAt}
       publishedView={view} template={publishedTemplate} publicPage studioActive={studioSession.active} onBackdropReady={onBackdropReady}
       onDeleteLayer={editorActive?deleteLayer:undefined} layerDeleteBusy={studioSession.busy||frames.saving}
-      renderedImages={studioSession.active?undefined:publication.renderedImages} frameRecords={frames.records} onFramePatch={editorActive&&frames.writable&&!frames.saving?frames.patch:undefined}
+      renderedImages={studioSession.active?undefined:publication.renderedImages} frameRecords={frames.records} onFramePatch={editorActive&&!compactAuto&&frames.writable&&!frames.saving?frames.patch:undefined}
       motionPaused={waiting||editorActive||Boolean(editingText)} studio={editorActive?studio:undefined}
       revealReplayKey={replayKey} forceMotion={replayKey>0}
       instance={{content}} urls={urls}
@@ -515,8 +517,8 @@ export default function PublishedPortfolio(){
       onDirectTextChange={editorActive?(section,key,value)=>
         applyPublicEdit(section,key,'content',{value}):undefined}
       onDirectTextFinish={finishInlineTextEdit}
-      device={device}/></div>}
-    {editorActive&&<StudioPanel publication={publication} device={device} studio={studio} baseSelection={selection} busy={studioSession.busy}
+      device={device} compactVariant={variant}/></div>}
+    {editorActive&&<StudioPanel publication={publication} device={device} variant={variant} compactAuto={compactAuto} onCompactMode={mode=>{clearSelection();frames.setCompactMode(mode)}} studio={studio} baseSelection={selection} busy={studioSession.busy}
       onAdd={addItem} onAddPresetLayer={addPresetLayer} onCloneBaseLayer={cloneBaseLayer} onAddSection={addSection} onBlockAction={blockAction} onUpload={uploadItems} onReplaceBase={replaceBaseImage} onPatchBaseImage={patchBaseImage} onSelectBase={selectBase}
       onUndo={()=>{clearSelection();studioSession.history('undo')}} onRedo={()=>{clearSelection();studioSession.history('redo')}}
       canUndo={studioSession.canUndo} canRedo={studioSession.canRedo} onDevice={value=>{clearSelection();setDeviceOverride(value)}}
