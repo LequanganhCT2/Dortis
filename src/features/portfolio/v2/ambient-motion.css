@@ -10,11 +10,11 @@
 }
 @keyframes dv2-ambient-photo{
  0%,100%{scale:1}
- 50%{scale:1.022}
+ 50%{scale:var(--dv2-photo-peak,1.03)}
 }
 @keyframes dv2-ambient-sheen{
  0%,55%{transform:translateX(-130%) skewX(-16deg);opacity:0}
- 63%{opacity:.2}
+ 63%{opacity:.14}
  83%{transform:translateX(130%) skewX(-16deg);opacity:0}
  100%{transform:translateX(130%) skewX(-16deg);opacity:0}
 }
@@ -25,16 +25,18 @@
  animation:dv2-ambient-nickname 6.8s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
 }
 .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img{
- animation:dv2-ambient-photo 9s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+ animation:dv2-ambient-photo 12s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
 }
-.dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]{position:relative}
 .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after{
  content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
  background:linear-gradient(105deg,transparent 34%,#fff8e8 50%,transparent 66%);
- animation:dv2-ambient-sheen 12s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+ animation:dv2-ambient-sheen 16s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
 }
-/* Mobile keeps the quieter title accent; skip continuous photo compositing. */
-.dv2[data-device=mobile] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img,
+/* The focal photo alone gets a smaller, slower zoom on touch devices. */
+.dv2[data-device=mobile] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img{
+ --dv2-photo-peak:1.015;
+ animation-duration:14s;
+}
 .dv2[data-device=mobile] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after{
  animation:none;content:none;
 }
@@ -49,4 +51,25 @@
  .dv2[data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role] > [data-dv2-visual]::after{
   animation:none!important;
  }
+}
+
+/* A quiet highlight on the existing frame overlay. The shadow is fixed;
+ * only opacity breathes, so geometry and saved crop never change. */
+@keyframes dv2-photo-glow{
+ 0%,100%{opacity:.48}
+ 50%{opacity:1}
+}
+.dv2[data-device=desktop][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::before{
+ border-color:color-mix(in srgb,var(--dv2-paper,#efbd64) 72%,transparent);
+ box-shadow:inset 0 0 10px color-mix(in srgb,var(--dv2-paper,#efbd64) 20%,transparent);
+ animation:dv2-photo-glow 8s ease-in-out calc(var(--dv2-reveal-delay,0ms) + 1600ms) infinite;
+}
+.dv2:is([data-scroll-moving],[data-ambient-paused]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual] > img,
+.dv2:is([data-scroll-moving],[data-ambient-paused]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::before,
+.dv2:is([data-scroll-moving],[data-ambient-paused]) > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::after,
+.dv2 > .dv2-page[data-page-exit] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::before{
+ animation-play-state:paused!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .dv2[data-device=desktop][data-reveal-mode=active] > .dv2-page[data-reveal-active] > .dv2-layer[data-ambient-role=image] > [data-dv2-visual]::before{animation:none!important}
 }

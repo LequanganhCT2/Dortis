@@ -28,6 +28,7 @@ import './ambient-motion.css'
 import './description-motion.css'
 import './snowfall.css'
 import './image-frame.css'
+import './photo-interaction.css'
 import {compactLayoutMode,compactTextStyle,compactOrder} from './responsiveLayout.js'
 import './responsive-layout.css'
 
